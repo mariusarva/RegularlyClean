@@ -31,8 +31,15 @@ jobs:
           zip -r "${{ steps.ver.outputs.zip }}" \
             module.prop clear.sh autogen.sh preview.sh init.sh service.sh \
             state.sh action.sh logrotate.sh utils.sh uninstall.sh customize.sh \
-            RegularlyClean webroot scheduled_tasks \
+            remote_rules.sh RegularlyClean webroot scheduled_tasks \
             -x '.*' -x '.github/*'
+          echo "--- 包内条目 ---"
+          unzip -l "${{ steps.ver.outputs.zip }}"
+          # 打包清单是固定枚举，新增脚本忘加就会漏进包里（remote_rules.sh 就漏过一次）
+          for f in remote_rules.sh clear.sh utils.sh customize.sh RegularlyClean; do
+            unzip -l "${{ steps.ver.outputs.zip }}" "$f" >/dev/null 2>&1 \
+              || { echo "::error::包内缺少 $f"; exit 1; }
+          done
 
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
