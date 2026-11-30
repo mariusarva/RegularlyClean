@@ -1,0 +1,265 @@
+{
+  "id": "mariusarva",
+  "name": "Mari0us",
+  "device": "pudding",
+  "desc": "小米 25113PN0EC / HyperOS 实机配置，规则按 APP 拆分",
+  "common": {
+    "name": "通用（不限 APP）",
+    "black": 65,
+    "white": 44
+  },
+  "apps": [
+    {
+      "pkg": "com.quark.clouddrive",
+      "name": "夸克网盘",
+      "black": 10,
+      "white": 0
+    },
+    {
+      "pkg": "com.tencent.mm",
+      "name": "微信",
+      "black": 7,
+      "white": 1
+    },
+    {
+      "pkg": "com.coolapk.market",
+      "name": "酷安",
+      "black": 4,
+      "white": 0
+    },
+    {
+      "pkg": "com.tencent.mobileqq",
+      "name": "QQ",
+      "black": 4,
+      "white": 4
+    },
+    {
+      "pkg": "com.larus.nova",
+      "name": "番茄小说",
+      "black": 3,
+      "white": 0
+    },
+    {
+      "pkg": "android",
+      "name": "系统 android 进程",
+      "black": 2,
+      "white": 0
+    },
+    {
+      "pkg": ".um",
+      "name": "友盟 SDK",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "System",
+      "name": "系统进程",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "bin.mt.plus",
+      "name": "MT管理器",
+      "black": 1,
+      "white": 1
+    },
+    {
+      "pkg": "bin.mt.plus.canary",
+      "name": "MT管理器(测试)",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "cn.ninebot.ninebot",
+      "name": "九号出行",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.android.browser",
+      "name": "浏览器",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.android.calendar",
+      "name": "日历",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.android.contacts",
+      "name": "联系人",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.android.deskclock",
+      "name": "时钟",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.android.fileexplorer",
+      "name": "文件管理",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.android.mms",
+      "name": "短信",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.android.soundrecorder",
+      "name": "录音机",
+      "black": 1,
+      "white": 1
+    },
+    {
+      "pkg": "com.autonavi.minimap",
+      "name": "高德地图",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.bytedance.android.doubaoime",
+      "name": "豆包输入法",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.eg.android.AlipayGphone",
+      "name": "支付宝",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.mipay.wallet",
+      "name": "小米钱包",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.miui.carlink",
+      "name": "CarWith",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.miui.cloudbackup",
+      "name": "小米云备份",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.miui.core",
+      "name": "MIUI 核心组件",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.miui.home",
+      "name": "系统桌面",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.miui.notes",
+      "name": "笔记",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.miui.player",
+      "name": "音乐",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.miui.securitycenter",
+      "name": "手机管家",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.miui.voiceassist",
+      "name": "小爱语音助手",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.sdu.didi.psnger",
+      "name": "滴滴出行",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.tencent.androidqqmail",
+      "name": "QQ邮箱",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.tmri.app.main",
+      "name": "交管12123",
+      "black": 1,
+      "white": 1
+    },
+    {
+      "pkg": "com.xiaofeiji.app.disk",
+      "name": "小飞机网盘",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.xiaomi.aicr",
+      "name": "小米智能助理",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.xiaomi.finddevice",
+      "name": "查找设备",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.xiaomi.smarthome",
+      "name": "米家",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "li.songe.gkd.plus",
+      "name": "GKD",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "org.telegram.messenger.web",
+      "name": "Telegram",
+      "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.android.thememanager",
+      "name": "com.android.thememanager",
+      "black": 0,
+      "white": 1
+    },
+    {
+      "pkg": "com.miui.cloudservice",
+      "name": "com.miui.cloudservice",
+      "black": 0,
+      "white": 1
+    },
+    {
+      "pkg": "com.miui.gallery",
+      "name": "com.miui.gallery",
+      "black": 0,
+      "white": 1
+    }
+  ]
+}

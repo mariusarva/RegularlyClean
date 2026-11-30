@@ -1,0 +1,9 @@
+# ============================================================
+# RegularlyClean · 黑名单片段 · com.tencent.mobileqq
+# 共 4 条规则，来源 mariusarva 实机配置
+# 可单独下载，也可在 WebUI「规则集」页按 APP 勾选
+# ============================================================
+/data/user_de/0/com.tencent.mobileqq/code_cache/&*
+/data/data/com.tencent.mobileqq/code_cache/&*
+/data/data/com.tencent.mobileqq/app_crashrecord/&*
+/data/media/0/Android/data/com.tencent.mobileqq/files/tencent/msflogs/&*

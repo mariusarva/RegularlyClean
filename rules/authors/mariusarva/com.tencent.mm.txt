@@ -1,0 +1,12 @@
+# ============================================================
+# RegularlyClean · 黑名单片段 · com.tencent.mm
+# 共 7 条规则，来源 mariusarva 实机配置
+# 可单独下载，也可在 WebUI「规则集」页按 APP 勾选
+# ============================================================
+/data/media/0/Android/data/com.tencent.mm/cache/&*
+/data/user_de/0/com.tencent.mm/code_cache/&*
+/data/data/com.tencent.mm/app_webviewcache/&*
+/data/data/com.tencent.mm/app_wv_reserved_space_shinker/&*
+/data/data/com.tencent.mm/MicroMsg/webview_tmpl/&*
+/data/data/com.tencent.mm/files/xlog/&*
+/data/media/0/Android/data/com.tencent.mm/MicroMsg/xlog/&*

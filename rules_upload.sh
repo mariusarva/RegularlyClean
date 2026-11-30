@@ -1,0 +1,261 @@
+#!/system/bin/sh
+# ============================================================
+# RegularlyClean · 规则上传（统一入口）
+#
+# 设计原则：按「方向」分脚本。本脚本只管上传，下载见 rules_fetch.sh。
+#
+# 用法：
+#   rules_upload.sh scan                              扫描本机可导出的分组
+#   rules_upload.sh push --all                        整份上传（黑白两个文件）
+#   rules_upload.sh push --by=app                     按 APP 拆开全部上传
+#   rules_upload.sh push --by=app --only=PKG[,PKG]    只上传指定 APP
+#   rules_upload.sh push --custom=名称 --file=路径     把任意规则文件作为自定义分组上传
+#
+# 命名规则：
+#   <用户名>-<机型>-<包名>.txt               按 APP 分组
+#   <用户名>-<机型>-custom-<名称>.txt         自定义分组
+#   <用户名>-<机型>-blacklist.txt / -whitelist.txt   整份上传
+#
+#   为什么这样命名：
+#     GitHub 用户名 → 天然唯一，上传者自愿公开的身份，不含设备指纹
+#     机型代号     → 同名 APP 在不同 ROM 上缓存目录可能不同，需区分
+#     包名         → 别人按 APP 挑选时直接对应，下载后无需改名
+#   不使用主机名 / 序列号 / IMEI；不加时间戳（Gist 自带修订历史）。
+#
+# 需要 config.ini 的 upload_token（GitHub Token，勾 gist 权限）。
+# 无 token 时走匿名 Gist（有速率限制，文件名用户名退化为 anonymous）。
+# ============================================================
+
+MODDIR=${0%/*}
+[ -d "$MODDIR/data" ] || MODDIR=/data/adb/modules/RegularlyClean
+. "$MODDIR/utils.sh"
+
+BB=/data/adb/ksu/bin/busybox
+[ -x "$BB" ] || BB=busybox
+
+Black_List="$path/blacklist.txt"
+White_List="$path/whitelist.txt"
+
+# 文件名安全字符集（字母 数字 点 下划线 横线），用变量拼出来避免转义问题
+SAFE_SET=$(printf '\101-\132\141-\172\060-\071._-')
+
+upload_token=$(sed -n 's/^upload_token=//p' "$config" 2>/dev/null | head -1)
+upload_public=$(sed -n 's/^upload_public=//p' "$config" 2>/dev/null | head -1)
+upload_name=$(sed -n 's/^upload_name=//p' "$config" 2>/dev/null | head -1)
+[ -z "$upload_public" ] && upload_public=y
+
+device_code=$(getprop ro.product.device 2>/dev/null)
+[ -z "$device_code" ] && device_code=$(getprop ro.product.model 2>/dev/null)
+[ -z "$device_code" ] && device_code="unknown"
+device_code=$(printf '%s' "$device_code" | tr -c "$SAFE_SET" '_')
+
+owner="$upload_name"
+if [ -z "$owner" ] && [ -n "$upload_token" ]; then
+  owner=$(/system/bin/curl -fsSL --connect-timeout 12 --max-time 25 \
+    -H "Authorization: Bearer $upload_token" \
+    -H "Accept: application/vnd.github+json" \
+    https://api.github.com/user 2>/dev/null \
+    | sed -n 's/.*"login"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+fi
+[ -z "$owner" ] && owner="anonymous"
+owner=$(printf '%s' "$owner" | tr -c "$SAFE_SET" '_')
+
+# ---------- 参数 ----------
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+
+by=""; only=""; custom=""; file=""; doall=n
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --all)        doall=y ;;
+    --by=*)       by="${1#--by=}" ;;
+    --only=*)     only="${1#--only=}" ;;
+    --custom=*)   custom="${1#--custom=}" ;;
+    --file=*)     file="${1#--file=}" ;;
+    *)            echo "未知参数: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+case "$cmd" in
+  scan|push) ;;
+  *) echo "用法: rules_upload.sh scan|push ..." >&2; exit 2 ;;
+esac
+
+TMPD="$MODDIR/data/.upload.tmp"
+rm -rf "$TMPD" 2>/dev/null
+mkdir -p "$TMPD" 2>/dev/null || { echo "无法创建临时目录"; exit 4; }
+trap 'rm -rf "$TMPD" 2>/dev/null' EXIT INT TERM HUP
+
+# 抽出属于某包名的规则
+extract_pkg() {
+  local pkg="$1" src="$2" out="$3"
+  : >"$out"
+  [ -f "$src" ] || return 0
+  while IFS= read -r line; do
+    case "$line" in ''|'#'*) continue ;; esac
+    case "$line" in
+      /data/data/"$pkg"/*|/data/user/0/"$pkg"/*|/data/user_de/0/"$pkg"/*|\
+      /data/media/0/Android/data/"$pkg"/*|/storage/emulated/0/Android/data/"$pkg"/*)
+        printf '%s\n' "$line" >>"$out" ;;
+    esac
+  done <"$src"
+}
+
+# ---------- scan ----------
+if [ "$cmd" = "scan" ]; then
+  echo "上传者标识: $owner"
+  echo "机型代号  : $device_code"
+  echo "可见性    : $( [ "$upload_public" = y ] && echo 公开 || echo 私有 )"
+  [ -z "$upload_token" ] && echo "（未配置 upload_token，走匿名 Gist）"
+  echo
+  echo "=== 本机已装应用（含可导出规则）==="
+  printf '%-40s %5s %5s\n' "包名" "黑" "白"
+  printf '%s\n' "--------------------------------------------------"
+  pm list packages -3 2>/dev/null | sed 's/^package://' | sort | while IFS= read -r pkg; do
+    extract_pkg "$pkg" "$Black_List" "$TMPD/b.txt"
+    extract_pkg "$pkg" "$White_List" "$TMPD/w.txt"
+    nb=$(grep -c . "$TMPD/b.txt" 2>/dev/null || echo 0)
+    nw=$(grep -c . "$TMPD/w.txt" 2>/dev/null || echo 0)
+    [ "$nb" = "0" ] && [ "$nw" = "0" ] && continue
+    printf '%-40s %5s %5s\n' "$pkg" "$nb" "$nw"
+  done
+  printf '%s\n' "--------------------------------------------------"
+  echo
+  echo "整份上传：rules_upload.sh push --all"
+  echo "按 APP  ：rules_upload.sh push --by=app"
+  echo "指定 APP：rules_upload.sh push --by=app --only=com.tencent.mm,com.tencent.mobileqq"
+  echo "自定义  ：rules_upload.sh push --custom=游戏缓存 --file=/sdcard/x.txt"
+  exit 0
+fi
+
+# ---------- 组装 Gist ----------
+files_json=""
+cnt=0
+
+json_escape() {
+  $BB sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\t/\\t/g' "$1" \
+    | $BB awk 'BEGIN{ORS="\\n"} {print}' | $BB sed 's/\\n$//'
+}
+
+add_file() {
+  local fname="$1" src="$2" content
+  [ -s "$src" ] || return 1
+  content=$(json_escape "$src")
+  [ -z "$content" ] && return 1
+  [ -n "$files_json" ] && files_json="$files_json,"
+  files_json="$files_json\"$fname\":{\"content\":\"$content\"}"
+  cnt=$((cnt + 1))
+  echo "  + $fname  ($(wc -c <"$src" | tr -dc 0-9) B)"
+  return 0
+}
+
+desc=""
+if [ "$doall" = "y" ]; then
+  desc="RegularlyClean full rules · $owner · $device_code"
+  echo "整份上传（不按 APP 拆）"
+  add_file "$owner-$device_code-blacklist.txt" "$Black_List" || echo "  黑名单为空"
+  add_file "$owner-$device_code-whitelist.txt" "$White_List" || echo "  白名单为空"
+
+elif [ "$by" = "app" ]; then
+  desc="RegularlyClean app rules · $owner · $device_code"
+  list=""
+  if [ -n "$only" ]; then
+    list=$(printf '%s' "$only" | tr ',' ' ')
+    echo "指定 APP: $list"
+  else
+    echo "扫描本机已装应用，按 APP 分组…"
+    pm list packages -3 2>/dev/null | sed 's/^package://' | sort >"$TMPD/all.txt"
+    while IFS= read -r pkg; do
+      extract_pkg "$pkg" "$Black_List" "$TMPD/b.txt"
+      [ -s "$TMPD/b.txt" ] && echo "$pkg"
+    done <"$TMPD/all.txt" >"$TMPD/picked.txt"
+    list=$(cat "$TMPD/picked.txt")
+  fi
+  for pkg in $list; do
+    extract_pkg "$pkg" "$Black_List" "$TMPD/b.txt"
+    extract_pkg "$pkg" "$White_List" "$TMPD/w.txt"
+    if [ -s "$TMPD/b.txt" ]; then
+      {
+        echo "# ============================================================"
+        echo "# RegularlyClean · $pkg · 黑名单"
+        echo "# 来源: $owner · 机型 $device_code"
+        echo "# 导出: $(date '+%Y-%m-%d %H:%M')"
+        echo "# ============================================================"
+        grep -v '^#' "$TMPD/b.txt" | grep .
+      } >"$TMPD/$pkg.txt"
+      add_file "$owner-$device_code-$pkg.txt" "$TMPD/$pkg.txt" || true
+    fi
+    if [ -s "$TMPD/w.txt" ]; then
+      {
+        echo "# ============================================================"
+        echo "# RegularlyClean · $pkg · 白名单"
+        echo "# 来源: $owner · 机型 $device_code"
+        echo "# ============================================================"
+        grep -v '^#' "$TMPD/w.txt" | grep .
+      } >"$TMPD/$pkg.white.txt"
+      add_file "$owner-$device_code-$pkg.white.txt" "$TMPD/$pkg.white.txt" || true
+    fi
+  done
+
+elif [ -n "$custom" ]; then
+  [ -f "$file" ] || { echo "规则文件不存在: $file" >&2; exit 3; }
+  cname=$(printf '%s' "$custom" | tr -c "$SAFE_SET" '_')
+  desc="RegularlyClean custom rules · $owner · $device_code · $cname"
+  echo "自定义分组: $cname"
+  cp -f "$file" "$TMPD/custom.txt"
+  add_file "$owner-$device_code-custom-$cname.txt" "$TMPD/custom.txt" \
+    || { echo "文件为空" >&2; exit 3; }
+
+else
+  echo "必须指定一种上传方式：" >&2
+  echo "  --all                        整份上传" >&2
+  echo "  --by=app [--only=PKG,...]    按 APP 上传" >&2
+  echo "  --custom=名称 --file=路径     自定义分组" >&2
+  exit 2
+fi
+
+if [ "$cnt" -eq 0 ]; then
+  echo "没有可上传的规则。"
+  exit 5
+fi
+
+pub="true"
+[ "$upload_public" != "y" ] && pub="false"
+printf '{"description":"%s","public":%s,"files":{%s}}' "$desc" "$pub" "$files_json" >"$TMPD/body.json"
+echo "请求体: $(wc -c <"$TMPD/body.json" | tr -dc 0-9) 字节，$cnt 个文件"
+
+echo "---- 上传 ----"
+if [ -n "$upload_token" ]; then
+  resp=$(/system/bin/curl -sS --connect-timeout 20 --max-time 120 -X POST \
+    -H "Authorization: Bearer $upload_token" \
+    -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/json" \
+    --data-binary "@$TMPD/body.json" \
+    https://api.github.com/gists 2>&1)
+else
+  resp=$(/system/bin/curl -sS --connect-timeout 20 --max-time 120 -X POST \
+    -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/json" \
+    --data-binary "@$TMPD/body.json" \
+    https://api.github.com/gists 2>&1)
+fi
+
+case "$resp" in
+  *'"html_url"'*) ;;
+  *)
+    echo "上传失败。服务端返回："
+    printf '%s\n' "$resp" | head -20
+    exit 6
+    ;;
+esac
+
+gist_url=$(printf '%s' "$resp" | sed -n 's/.*"html_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+echo "Gist 地址: $gist_url"
+echo
+echo "别人要按 APP 挑选你的规则，需要把这些文件整理成"
+echo "rules/authors/<你的ID>/ 结构并生成 registry.json（见仓库 tools/build-registry.py）。"
+logd "[upload] 规则已上传: $gist_url"
+echo
+echo "完成。"
+exit 0

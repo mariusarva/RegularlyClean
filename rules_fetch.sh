@@ -1,0 +1,464 @@
+#!/system/bin/sh
+# ============================================================
+# RegularlyClean · 规则下载（统一入口）
+#
+# 设计原则：按「方向」分脚本，不按「粒度」分。
+#   本脚本只管下载与查看，上传见 rules_upload.sh。
+#   整份规则集和单个 APP 走同一套代码 —— 底层都是
+#   「下载若干 txt → 拼接 → 校验 → 备份 → 写入」。
+#
+# 用法：
+#   rules_fetch.sh list [--by=set|app|author] [--author=ID] [--app=PKG]
+#   rules_fetch.sh show <目标> [--type=black|white|all]
+#   rules_fetch.sh pull <目标...> --mode=merge|replace [--type=black|white|all]
+#   rules_fetch.sh sources                  列出自定义的额外来源
+#   rules_fetch.sh add-source <名称> <registry-url>
+#   rules_fetch.sh del-source <名称>
+#
+# 目标写法（统一前缀，避免位置参数混淆）：
+#   author:mariusarva          该上传人的全部 APP 规则
+#   app:com.tencent.mm         该 APP 在所有上传人处的规则
+#   app:com.tencent.mm@mariusarva   指定上传人的该 APP
+#   all                        所有来源的全部规则
+#
+# 示例：
+#   rules_fetch.sh list --by=app
+#   rules_fetch.sh list --by=author
+#   rules_fetch.sh show app:com.tencent.mm
+#   rules_fetch.sh pull app:com.tencent.mm app:com.tencent.mobileqq --mode=merge
+#   rules_fetch.sh pull author:mariusarva --mode=replace
+# ============================================================
+
+MODDIR=${0%/*}
+[ -d "$MODDIR/data" ] || MODDIR=/data/adb/modules/RegularlyClean
+. "$MODDIR/utils.sh"
+
+BB=/data/adb/ksu/bin/busybox
+[ -x "$BB" ] || BB=busybox
+
+Black_List="$path/blacklist.txt"
+White_List="$path/whitelist.txt"
+SELF_DIR="$path/sources"          # 自定义来源（用户自己加的 registry）
+
+eval "$($BB sed -n '/^is_dangerous_path() {/,/^}/p' "$MODDIR/clear.sh")"
+
+# ---------- 配置 ----------
+registry_url=$(sed -n 's/^rules_registry=//p' "$config" 2>/dev/null | head -1)
+[ -z "$registry_url" ] && registry_url=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/registry.json
+min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
+case "$min_lines" in ''|*[!0-9]*) min_lines=1 ;; esac
+
+TMPD="$MODDIR/data/.fetch.tmp"
+rm -rf "$TMPD" 2>/dev/null
+mkdir -p "$TMPD" 2>/dev/null || { echo "无法创建临时目录"; exit 4; }
+trap 'rm -rf "$TMPD" 2>/dev/null' EXIT INT TERM HUP
+
+fetch_url() {
+  local url="$1" out="$2"
+  rm -f "$out"
+  [ -z "$url" ] && return 1
+  if [ -x /system/bin/curl ]; then
+    /system/bin/curl -fsSL --connect-timeout 12 --max-time 45 -o "$out" "$url" 2>/dev/null \
+      && [ -s "$out" ] && return 0
+  fi
+  $BB wget -q -T 25 -O "$out" "$url" 2>/dev/null && [ -s "$out" ] && return 0
+  return 1
+}
+
+# ---------- 参数解析（全部具名） ----------
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+
+by="set"; author_filter=""; app_filter=""; mode=""; type=""
+targets=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --by=*)     by="${1#--by=}" ;;
+    --author=*) author_filter="${1#--author=}" ;;
+    --app=*)    app_filter="${1#--app=}" ;;
+    --mode=*)   mode="${1#--mode=}" ;;
+    --type=*)   type="${1#--type=}" ;;
+    -*)         echo "未知参数: $1" >&2; exit 2 ;;
+    *)          targets="$targets $1" ;;
+  esac
+  shift
+done
+[ -z "$type" ] && type="black"
+
+case "$cmd" in
+  list|show|pull|sources|add-source|del-source) ;;
+  *)
+    echo "用法: rules_fetch.sh list|show|pull|sources|add-source|del-source ..." >&2
+    exit 2
+    ;;
+esac
+
+# ---------- 索引读取 ----------
+# registry 结构：{authors:[{id,base,apps:[{pkg,name,black,white}]}], apps:[{pkg,name,sources:[{author,base,...}]}]}
+# 压掉换行后按对象起点切块，逐块取字段。纯 sed/awk，不依赖 jq。
+
+load_registry() {
+  local url="$1" out="$2"
+  fetch_url "$url" "$out"
+}
+
+# 列出某个 registry 里所有 author 的 id
+reg_authors() {
+  local f="$1"
+  $BB tr -d '\n\r' <"$f" 2>/dev/null \
+    | $BB awk '{ n=split($0,a,/"id": "/); for(i=2;i<=n;i++) print "\"id\": \"" a[i] }' \
+    | while IFS= read -r blk; do
+        id=$(printf '%s' "$blk" | sed -n 's/.*"id": "\([^"]*\)".*/\1/p' | head -1)
+        [ -n "$id" ] && echo "$id"
+      done | sort -u
+}
+
+# 从 registry 取某个 author 的 base 与统计
+reg_author_field() {
+  local f="$1" id="$2" key="$3" flat blk
+  flat=$($BB tr -d '\n\r' <"$f" 2>/dev/null)
+  blk=$(printf '%s' "$flat" | $BB awk -v p="\"id\": \"$id\"" 'BEGIN{RS="{"} index($0,p){print; exit}')
+  [ -z "$blk" ] && return 1
+  printf '%s' "$blk" | sed -n "s/.*\"$key\": \"\([^\"]*\)\".*/\1/p" | head -1
+}
+
+# 取 app 维度下某 pkg 的 sources（author 列表 + base）
+reg_app_sources() {
+  local f="$1" pkg="$2" flat blk
+  flat=$($BB tr -d '\n\r' <"$f" 2>/dev/null)
+  blk=$(printf '%s' "$flat" | $BB awk -v p="\"pkg\": \"$pkg\"" 'BEGIN{RS="{"} index($0,p){print; exit}')
+  [ -z "$blk" ] && return 1
+  # 该块里所有 author 与 base 成对出现
+  printf '%s' "$blk" | $BB awk '{
+    n=split($0,a,/"author": "/)
+    for(i=2;i<=n;i++){
+      s=a[i]
+      sub(/".*/,"",s)
+      print s
+    }
+  }'
+}
+
+# ---------- 组装下载清单 ----------
+# 输出每行：<kind>|<url>
+# kind = black / white
+
+emit_author() {
+  local id="$1" regfile="$2" base="$3" pkglist
+  pkglist=$(reg_author_field "$regfile" "$id" base)
+  [ -z "$pkglist" ] && return 0
+  # 逐个 APP 拼 URL（该 author 目录下的 <pkg>.txt）
+  $BB tr -d '\n\r' <"$regfile" 2>/dev/null \
+    | $BB awk -v id="\"id\": \"$id\"" 'BEGIN{RS="{"} index($0,id){print; exit}' \
+    | $BB awk '{ n=split($0,a,/"pkg": "/); for(i=2;i<=n;i++) print "\"pkg\": \"" a[i] }' \
+    | while IFS= read -r blk; do
+        pkg=$(printf '%s' "$blk" | sed -n 's/.*"pkg": "\([^"]*\)".*/\1/p' | head -1)
+        [ -z "$pkg" ] && continue
+        echo "black|${base}${pkg}.txt"
+        echo "white|${base}${pkg}.white.txt"
+      done
+}
+
+emit_app() {
+  local pkg="$1" regfile="$2" onlyauthor="$3" flat blk
+  flat=$($BB tr -d '\n\r' <"$regfile" 2>/dev/null)
+  # 找 apps 数组里该 pkg 的对象
+  blk=$(printf '%s' "$flat" | $BB awk -v p="\"pkg\": \"$pkg\"" 'BEGIN{RS="{"} index($0,p){print; exit}')
+  [ -z "$blk" ] && return 1
+  # 块内每个 source 有 author + base
+  printf '%s' "$blk" \
+    | $BB awk '{ n=split($0,a,/"author": "/); for(i=2;i<=n;i++) print "\"author\": \"" a[i] }' \
+    | while IFS= read -r sblk; do
+        a=$(printf '%s' "$sblk" | sed -n 's/.*"author": "\([^"]*\)".*/\1/p' | head -1)
+        [ -z "$a" ] && continue
+        [ -n "$onlyauthor" ] && [ "$a" != "$onlyauthor" ] && continue
+        # base 从 authors 数组里查
+        b=$(reg_author_field "$regfile" "$a" base)
+        [ -z "$b" ] && continue
+        echo "black|${b}${pkg}.txt"
+        echo "white|${b}${pkg}.white.txt"
+      done
+}
+
+# ---------- list ----------
+do_list() {
+  local regfile="$TMPD/registry.json"
+  echo "=== 拉取聚合索引 ==="
+  echo "地址: $registry_url"
+  if ! load_registry "$registry_url" "$regfile"; then
+    echo "索引拉取失败（网络不可用或地址无法访问）"
+    return 5
+  fi
+  echo
+
+  case "$by" in
+    author)
+      printf '%-18s %-10s %6s %8s %8s\n' "上传人" "机型" "APP数" "黑名单" "白名单"
+      printf '%s\n' "----------------------------------------------------------------"
+      reg_authors "$regfile" | while IFS= read -r id; do
+        dv=$(reg_author_field "$regfile" "$id" device)
+        printf '%-18s %-10s %6s %8s %8s\n' "$id" "${dv:-?}" "-" "-" "-"
+      done
+      printf '%s\n' "----------------------------------------------------------------"
+      echo "说明：APP 数/条数需读该上传人的 index.json，"
+      echo "      用 rules_fetch.sh list --by=app --author=<ID> 查看明细。"
+      ;;
+    app)
+      printf '%-38s %-16s %s\n' "包名" "名称" "来源（上传人 / 黑 / 白）"
+      printf '%s\n' "--------------------------------------------------------------------------"
+      $BB tr -d '\n\r' <"$regfile" 2>/dev/null \
+        | $BB awk '{ n=split($0,a,/"pkg": "/); for(i=2;i<=n;i++) print "\"pkg\": \"" a[i] }' \
+        | while IFS= read -r blk; do
+            pkg=$(printf '%s' "$blk" | sed -n 's/.*"pkg": "\([^"]*\)".*/\1/p' | head -1)
+            [ -z "$pkg" ] && continue
+            [ -n "$app_filter" ] && [ "$pkg" != "$app_filter" ] && continue
+            nm=$(printf '%s' "$blk" | sed -n 's/.*"name": "\([^"]*\)".*/\1/p' | head -1)
+            srcs=$(printf '%s' "$blk" \
+              | $BB awk '{ n=split($0,a,/"author": "/); for(i=2;i<=n;i++){s=a[i]; sub(/".*/,"",s); printf "%s ", s} }')
+            [ -n "$author_filter" ] && case " $srcs " in *" $author_filter "*) ;; *) continue ;; esac
+            printf '%-38s %-16s %s\n' "$pkg" "${nm:-$pkg}" "$srcs"
+          done
+      printf '%s\n' "--------------------------------------------------------------------------"
+      ;;
+    *)
+      # 默认按规则集（整份配置）列出
+      printf '%-18s %-10s %s\n' "上传人" "机型" "整份规则"
+      printf '%s\n' "----------------------------------------------------------------"
+      reg_authors "$regfile" | while IFS= read -r id; do
+        dv=$(reg_author_field "$regfile" "$id" device)
+        b=$(reg_author_field "$regfile" "$id" base)
+        printf '%-18s %-10s %s\n' "$id" "${dv:-?}" "${b:-?}"
+      done
+      printf '%s\n' "----------------------------------------------------------------"
+      echo "整份拉取：rules_fetch.sh pull author:<ID> --mode=merge"
+      ;;
+  esac
+  echo
+  echo "预览：rules_fetch.sh show app:<包名>  或  author:<ID>"
+  echo "下载：rules_fetch.sh pull <目标...> --mode=merge|replace [--type=black|white|all]"
+  return 0
+}
+
+# ---------- 组装并下载 ----------
+collect() {
+  local regfile="$TMPD/registry.json" t kind
+  for t in $targets; do
+    case "$t" in
+      all)
+        reg_authors "$regfile" | while IFS= read -r id; do
+          b=$(reg_author_field "$regfile" "$id" base)
+          [ -n "$b" ] && emit_author "$id" "$regfile" "$b"
+        done
+        ;;
+      author:*)
+        id="${t#author:}"
+        b=$(reg_author_field "$regfile" "$id" base)
+        if [ -z "$b" ]; then
+          echo "找不到上传人: $id" >&2
+          continue
+        fi
+        emit_author "$id" "$regfile" "$b"
+        ;;
+      app:*)
+        rest="${t#app:}"
+        pkg="${rest%%@*}"
+        onlya=""
+        case "$rest" in *@*) onlya="${rest#*@}" ;; esac
+        emit_app "$pkg" "$regfile" "$onlya"
+        ;;
+      *)
+        echo "无法识别的目标: $t（应为 author:ID / app:PKG / all）" >&2
+        ;;
+    esac
+  done
+}
+
+# ---------- show ----------
+do_show() {
+  local regfile="$TMPD/registry.json"
+  [ -z "$targets" ] && { echo "用法: rules_fetch.sh show <目标>" >&2; return 2; }
+  echo "=== 拉取聚合索引 ==="
+  load_registry "$registry_url" "$regfile" || { echo "索引拉取失败"; return 5; }
+  echo
+
+  collect | sort -u | while IFS='|' read -r kind url; do
+    [ -z "$url" ] && continue
+    case "$type" in black) [ "$kind" != "black" ] && continue ;; white) [ "$kind" != "white" ] && continue ;; esac
+    if ! fetch_url "$url" "$TMPD/one.txt"; then
+      continue   # 不存在就静默跳过，APP 不一定有白名单
+    fi
+    n=$(grep -v '^#' "$TMPD/one.txt" 2>/dev/null | grep -c .)
+    [ "$n" = "0" ] && continue
+    echo "---- $kind · $url"
+    echo "      $n 条"
+    grep -v '^#' "$TMPD/one.txt" 2>/dev/null | grep . | sed 's/^/     /'
+    echo
+  done
+  return 0
+}
+
+# ---------- pull ----------
+do_pull() {
+  local regfile="$TMPD/registry.json"
+  [ -z "$targets" ] && { echo "至少给一个目标" >&2; return 2; }
+  case "$mode" in
+    merge|replace) ;;
+    *) echo "必须显式给出 --mode=merge 或 --mode=replace（不替你猜）" >&2; return 2 ;;
+  esac
+  case "$type" in black|white|all) ;; *) echo "--type 只能是 black/white/all" >&2; return 2 ;; esac
+
+  echo "=== 拉取聚合索引 ==="
+  load_registry "$registry_url" "$regfile" || { echo "索引拉取失败"; return 5; }
+  echo "导入方式: $([ "$mode" = merge ] && echo 合并（原有规则保留） || echo 覆盖（原有规则被替换，自动备份）)"
+  echo "规则类型: $type"
+  echo
+
+  local mb="$TMPD/m.black" mw="$TMPD/m.white" nb=0 nw=0 got
+  : >"$mb"; : >"$mw"
+
+  collect | sort -u >"$TMPD/plan.txt"
+  echo "=== 下载 ==="
+  while IFS='|' read -r kind url; do
+    [ -z "$url" ] && continue
+    case "$type" in
+      black) [ "$kind" != "black" ] && continue ;;
+      white) [ "$kind" != "white" ] && continue ;;
+    esac
+    got=$(fetch_url "$url" "$TMPD/one.txt" && grep -v '^#' "$TMPD/one.txt" 2>/dev/null | grep -c . || echo 0)
+    [ "$got" = "0" ] && continue
+    grep -v '^#' "$TMPD/one.txt" 2>/dev/null | grep . >>"$TMPD/raw.$kind"
+    case "$kind" in
+      black) nb=$((nb + got)) ;;
+      white) nw=$((nw + got)) ;;
+    esac
+    echo "  + $kind  $got 条  ${url##*/}"
+  done <"$TMPD/plan.txt"
+
+  [ -f "$TMPD/raw.black" ] && sort -u "$TMPD/raw.black" >"$mb"
+  [ -f "$TMPD/raw.white" ] && sort -u "$TMPD/raw.white" >"$mw"
+
+  local tb tw
+  tb=$(grep -c . "$mb" 2>/dev/null || echo 0)
+  tw=$(grep -c . "$mw" 2>/dev/null || echo 0)
+  echo
+  echo "去重后: 黑 $tb 条 / 白 $tw 条"
+  if [ "$tb" = "0" ] && [ "$tw" = "0" ]; then
+    echo "没有拉到任何规则，本地文件未改动。"
+    return 6
+  fi
+
+  # 危险路径校验
+  local bad=""
+  for f in "$mb" "$mw"; do
+    [ -s "$f" ] || continue
+    while IFS= read -r line; do
+      [ -z "$line" ] && continue
+      if is_dangerous_path "$line"; then bad="$line"; break 2; fi
+    done <"$f"
+  done
+  if [ -n "$bad" ]; then
+    echo "含危险路径，已拒绝：$bad"
+    echo "本地文件未改动。"
+    return 7
+  fi
+
+  # 备份
+  local ts _bk
+  ts=$(date +%Y%m%d-%H%M%S)
+  mkdir -p "$path/backup" 2>/dev/null
+  _bk=""
+  [ -f "$Black_List" ] && _bk="$_bk blacklist.txt"
+  [ -f "$White_List" ] && _bk="$_bk whitelist.txt"
+  [ -n "$_bk" ] && $BB tar -czf "$path/backup/pre-fetch-$ts.tar.gz" -C "$path" $_bk 2>/dev/null \
+    && echo "已备份: pre-fetch-$ts.tar.gz"
+
+  apply_one "$mb" "$Black_List" "黑名单"
+  apply_one "$mw" "$White_List" "白名单"
+
+  logd "[fetch] 规则导入完成（$targets，$mode，黑 $tb / 白 $tw）"
+  echo
+  echo "完成。"
+  return 0
+}
+
+apply_one() {
+  local src="$1" target="$2" label="$3" before after added line head_keep
+  [ -s "$src" ] || return 0
+  before=$(grep -v '^#' "$target" 2>/dev/null | grep -c .)
+  if [ "$mode" = "merge" ]; then
+    added=0
+    while IFS= read -r line; do
+      [ -z "$line" ] && continue
+      grep -qxF "$line" "$target" 2>/dev/null && continue
+      printf '%s\n' "$line" >>"$target"
+      added=$((added + 1))
+    done <"$src"
+    echo "$label: 合并完成（新增 $added 条，原有规则保留）"
+  else
+    head_keep="$TMPD/head.txt"
+    grep '^#' "$target" 2>/dev/null >"$head_keep"
+    cat "$head_keep" "$src" >"$TMPD/new.txt"
+    cp -f "$TMPD/new.txt" "$target"
+    echo "$label: 已整份替换（原有规则已丢弃，可从备份恢复）"
+  fi
+  if [ "$target" = "$White_List" ]; then
+    for p in \
+      /data/media/0/Android/RegularlyClean/ \
+      /storage/emulated/0/Android/RegularlyClean/ \
+      /data/adb/modules/RegularlyClean/; do
+      grep -qxF "$p" "$target" 2>/dev/null || printf '%s\n' "$p" >>"$target"
+    done
+  fi
+  {
+    printf '\n# ---- 下载记录 ----\n'
+    printf '# 目标: %s\n' "$targets"
+    printf '# 时间: %s\n' "$(date '+%Y-%m-%d %H:%M')"
+    printf '# 模式: %s\n' "$mode"
+  } >>"$target"
+  after=$(grep -v '^#' "$target" 2>/dev/null | grep -c .)
+  echo "$label: 现有 $( [ -z "$before" ] && echo 0 || echo "$before" ) -> $after 条有效规则"
+}
+
+# ---------- 自定义来源 ----------
+do_sources() {
+  mkdir -p "$SELF_DIR" 2>/dev/null
+  echo "=== 内置来源 ==="
+  echo "  $registry_url"
+  echo
+  echo "=== 自定义来源 ==="
+  local any=n
+  for f in "$SELF_DIR"/*.url; do
+    [ -f "$f" ] || continue
+    echo "  $(basename "$f" .url)  <-  $(cat "$f")"
+    any=y
+  done
+  [ "$any" = "n" ] && echo "  （无）"
+  echo
+  echo "添加：rules_fetch.sh add-source <名称> <registry-url>"
+  echo "删除：rules_fetch.sh del-source <名称>"
+  echo
+  echo "自定义来源里的规则与内置来源一样参与 list / show / pull，"
+  echo "目标写成 author:<ID> 即可（ID 取自该来源 registry 的 authors[].id）。"
+}
+
+# ---------- 分发 ----------
+case "$cmd" in
+  list)       do_list ;;
+  show)       do_show ;;
+  pull)       do_pull ;;
+  sources)    do_sources ;;
+  add-source)
+    name="${targets%% *}"; url="${targets#* }"
+    [ -z "$name" ] || [ -z "$url" ] || [ "$name" = "$url" ] && { echo "用法: add-source <名称> <registry-url>" >&2; exit 2; }
+    mkdir -p "$SELF_DIR" 2>/dev/null
+    printf '%s' "$url" >"$SELF_DIR/$name.url"
+    echo "已添加来源: $name -> $url"
+    ;;
+  del-source)
+    name="${targets%% *}"
+    [ -z "$name" ] && { echo "用法: del-source <名称>" >&2; exit 2; }
+    rm -f "$SELF_DIR/$name.url"
+    echo "已删除来源: $name"
+    ;;
+esac
+exit 0
