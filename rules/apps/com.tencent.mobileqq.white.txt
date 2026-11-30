@@ -1,0 +1,8 @@
+# ============================================================
+# RegularlyClean · 白名单片段 · com.tencent.mobileqq
+# 共 4 条规则，来源 mariusarva 实机配置
+# ============================================================
+/data/media/0/Android/data/com.tencent.mobileqq/Tencent/
+/data/media/0/Android/data/com.tencent.mobileqq/cache/tencent
+/data/media/0/Android/data/com.tencent.mobileqq/cache/ae
+/data/media/0/Android/data/com.tencent.mobileqq/cache/square

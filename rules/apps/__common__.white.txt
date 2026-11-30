@@ -1,0 +1,48 @@
+# ============================================================
+# RegularlyClean · 白名单片段 · __common__
+# 共 44 条规则，来源 mariusarva 实机配置
+# ============================================================
+/data/media/0/Android/RegularlyClean/*.txt
+/data/media/0/Android/RegularlyClean/*.ini
+/data/media/0/Android/RegularlyClean/*/*.sh
+/data/media/0/Android/RegularlyClean/module_path
+/data/media/0/Android/RegularlyClean/backup/
+/data/media/0/DCIM/
+/data/media/0/Pictures/
+/data/media/0/Movies/
+/data/media/0/Music/
+/data/media/0/Documents/
+/data/media/0/MIUI/
+/data/media/0/Download/
+/data/media/0/MT2/
+/data/media/0/Android/media/
+/data/media/0/Android/obb/
+/storage/emulated/0/DCIM/
+/storage/emulated/0/Pictures/
+/storage/emulated/0/Movies/
+/storage/emulated/0/Music/
+/storage/emulated/0/Documents/
+/storage/emulated/0/Download/
+/storage/emulated/0/Android/
+/storage/emulated/0/Android/data/
+/storage/emulated/0/Android/media/
+/storage/emulated/0/Android/obb/
+/sdcard/DCIM/
+/sdcard/Pictures/
+/sdcard/Movies/
+/sdcard/Music/
+/sdcard/Documents/
+/sdcard/Download/
+/sdcard/Android/
+/sdcard/Android/data/
+/sdcard/Android/media/
+/sdcard/Android/obb/
+/data/adb/
+/data/adb/modules/
+/data/adb/ksu/
+/data/media/0/Android/RegularlyClean/
+/data/media/0/DCIM/.globalTrash/
+/data/adb/modules/RegularlyClean/
+/data/cache/backup
+/data/cache/backup_stage
+/data/cache/recovery
