@@ -48,20 +48,33 @@ registry_url=$(sed -n 's/^rules_registry=//p' "$config" 2>/dev/null | head -1)
 min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
 case "$min_lines" in ''|*[!0-9]*) min_lines=1 ;; esac
 
+# ash 不支持 $'\t'（会语法错误），用 printf 造制表符
+TAB=$(printf '\t')
+# REG_DIR 的固定位置（reg_prepare 内也会算一次，这里供早期调用兜底）
+REG_DIR="${TMPD}/reg"
+
 TMPD="$MODDIR/data/.fetch.tmp"
 rm -rf "$TMPD" 2>/dev/null
 mkdir -p "$TMPD" 2>/dev/null || { echo "无法创建临时目录"; exit 4; }
 trap 'rm -rf "$TMPD" 2>/dev/null' EXIT INT TERM HUP
 
 fetch_url() {
-  local url="$1" out="$2"
+  local url="$1" out="$2" code
   rm -f "$out"
   [ -z "$url" ] && return 1
+  # 不用 curl -f：404 时 -f 会直接失败，但配合 --max-time 在某些网络下
+  # 会一直等到超时才返回（实测 38 秒）。改成自己判 HTTP 码，200 才算成功，
+  # 其余立刻放弃，避免列表/预览被单个不存在的文件拖死。
   if [ -x /system/bin/curl ]; then
-    /system/bin/curl -fsSL --connect-timeout 12 --max-time 45 -o "$out" "$url" 2>/dev/null \
-      && [ -s "$out" ] && return 0
+    code=$(/system/bin/curl -sS -L -o "$out" -w '%{http_code}' \
+      --connect-timeout 8 --max-time 25 "$url" 2>/dev/null)
+    if [ "$code" = "200" ] && [ -s "$out" ]; then
+      return 0
+    fi
+    rm -f "$out"
   fi
-  $BB wget -q -T 25 -O "$out" "$url" 2>/dev/null && [ -s "$out" ] && return 0
+  $BB wget -q -T 20 -O "$out" "$url" 2>/dev/null && [ -s "$out" ] && return 0
+  rm -f "$out" 2>/dev/null
   return 1
 }
 
@@ -99,27 +112,89 @@ esac
 
 load_registry() {
   local url="$1" out="$2"
+  rm -rf "$TMPD/reg" 2>/dev/null
   fetch_url "$url" "$out"
 }
 
 # 列出某个 registry 里所有 author 的 id
 reg_authors() {
-  local f="$1"
-  $BB tr -d '\n\r' <"$f" 2>/dev/null \
-    | $BB awk '{ n=split($0,a,/"id": "/); for(i=2;i<=n;i++) print "\"id\": \"" a[i] }' \
-    | while IFS= read -r blk; do
-        id=$(printf '%s' "$blk" | sed -n 's/.*"id": "\([^"]*\)".*/\1/p' | head -1)
-        [ -n "$id" ] && echo "$id"
-      done | sort -u
+  reg_prepare "$1"
+  cut -f1 "$REG_DIR/authors.tsv" 2>/dev/null | grep -v '^$' | sort -u
 }
 
 # 从 registry 取某个 author 的 base 与统计
+# 从超长单行里取字段。
+# busybox sed 处理 22KB 单行要 7.6 秒，awk 只要 7ms，差三个数量级。
+# 所有从 registry 单行取值的操作一律用 awk，禁止用 sed。
+pick_str() {
+  awk -v k="$2" '{
+    if (match($0, "\"" k "\": \"[^\"]*\"")) {
+      s = substr($0, RSTART, RLENGTH)
+      sub(/.*: "/, "", s); sub(/"$/, "", s); print s; exit
+    }
+  }' <<EOF_PICK
+$1
+EOF_PICK
+}
+
+pick_num() {
+  awk -v k="$2" '{
+    if (match($0, "\"" k "\": [0-9]+")) {
+      s = substr($0, RSTART, RLENGTH)
+      sub(/.*: /, "", s); print s; exit
+    }
+  }' <<EOF_PICK
+$1
+EOF_PICK
+}
+
 reg_author_field() {
-  local f="$1" id="$2" key="$3" flat blk
-  flat=$($BB tr -d '\n\r' <"$f" 2>/dev/null)
-  blk=$(printf '%s' "$flat" | $BB awk -v p="\"id\": \"$id\"" 'BEGIN{RS="{"} index($0,p){print; exit}')
+  local f="$1" id="$2" key="$3" blk
+  reg_prepare "$f"
+  blk=$(grep -F "$id$TAB" "$REG_DIR/authors.tsv" 2>/dev/null | head -1 | cut -f2-)
   [ -z "$blk" ] && return 1
-  printf '%s' "$blk" | sed -n "s/.*\"$key\": \"\([^\"]*\)\".*/\1/p" | head -1
+  pick_str "$blk" "$key"
+}
+
+# 取 author 对象里的数值字段（app_count / black_total / white_total）
+# registry 解析缓存。
+# 教训：把整份 23KB 压行后存进 shell 变量，再当 awk 参数反复传，
+# 在 ash 里会慢到不可用（每个字段一次，实测直接超时）。
+# 改为一次性把 authors / apps 两段各切成「一行一个对象」的临时文件，
+# 之后所有查询都是 grep 单个文件，几十毫秒。
+REG_DIR=""
+reg_prepare() {
+  local f="$1"
+  # REG_DIR 用固定路径，不靠变量在函数/管道间传递。
+  # collect 会在管道子 shell 里执行，函数内赋值传不出来，
+  # 用固定路径后任何子 shell 都能直接访问。
+  REG_DIR="${TMPD:-$MODDIR/data/.fetch.tmp}/reg"
+  mkdir -p "$REG_DIR" 2>/dev/null
+  [ -f "$REG_DIR/.done" ] && return 0
+  $BB tr -d '\n\r' <"$f" 2>/dev/null >"$REG_DIR/flat.txt"
+  # authors 段：每个对象一行（以 "id": 起，到下一个 "id": 前）
+  $BB awk '{
+    n = split($0, a, /"id": "/)
+    for (i = 2; i <= n; i++) { s = a[i]; sub(/".*/,"",s); print s "\t" a[i] }
+  }' "$REG_DIR/flat.txt" >"$REG_DIR/authors.tsv" 2>/dev/null
+  # apps 段：每个对象一行
+  $BB awk '{
+    n = split($0, a, /"pkg": "/)
+    for (i = 2; i <= n; i++) { s = a[i]; sub(/".*/,"",s); print s "\t" a[i] }
+  }' "$REG_DIR/flat.txt" >"$REG_DIR/apps.tsv" 2>/dev/null
+  : >"$REG_DIR/.done"
+}
+
+reg_flat() {
+  printf '%s' ""
+}
+
+reg_author_num() {
+  local f="$1" id="$2" key="$3" blk
+  reg_prepare "$f"
+  blk=$(grep -F "$id$TAB" "$REG_DIR/authors.tsv" 2>/dev/null | head -1 | cut -f2-)
+  [ -z "$blk" ] && return 1
+  pick_num "$blk" "$key"
 }
 
 # 取 app 维度下某 pkg 的 sources（author 列表 + base）
@@ -144,35 +219,31 @@ reg_app_sources() {
 # kind = black / white
 
 emit_author() {
-  local id="$1" regfile="$2" base="$3" pkglist
-  pkglist=$(reg_author_field "$regfile" "$id" base)
-  [ -z "$pkglist" ] && return 0
-  # 逐个 APP 拼 URL（该 author 目录下的 <pkg>.txt）
-  $BB tr -d '\n\r' <"$regfile" 2>/dev/null \
-    | $BB awk -v id="\"id\": \"$id\"" 'BEGIN{RS="{"} index($0,id){print; exit}' \
-    | $BB awk '{ n=split($0,a,/"pkg": "/); for(i=2;i<=n;i++) print "\"pkg\": \"" a[i] }' \
-    | while IFS= read -r blk; do
-        pkg=$(printf '%s' "$blk" | sed -n 's/.*"pkg": "\([^"]*\)".*/\1/p' | head -1)
-        [ -z "$pkg" ] && continue
-        echo "black|${base}${pkg}.txt"
-        echo "white|${base}${pkg}.white.txt"
-      done
+  local id="$1" regfile="$2" base="$3" blk pkg
+  # author 级目标直接用该人的合并文件 __all__*.txt：
+  # 42 个 APP 逐个下载要 84 次请求，会拖到超时。
+  # 合并文件由 tools/build-registry.py 预生成，一次请求搞定。
+  reg_prepare "$regfile"
+  blk=$(grep -F "$id$TAB" "$REG_DIR/authors.tsv" 2>/dev/null | head -1 | cut -f2-)
+  [ -z "$blk" ] && return 1
+  echo "black|${base}__all__.txt"
+  echo "white|${base}__all__.white.txt"
+  return 0
 }
 
 emit_app() {
-  local pkg="$1" regfile="$2" onlyauthor="$3" flat blk
-  flat=$($BB tr -d '\n\r' <"$regfile" 2>/dev/null)
-  # 找 apps 数组里该 pkg 的对象
-  blk=$(printf '%s' "$flat" | $BB awk -v p="\"pkg\": \"$pkg\"" 'BEGIN{RS="{"} index($0,p){print; exit}')
+  local pkg="$1" regfile="$2" onlyauthor="$3" blk a b
+  # 直接查 apps.tsv 里含 "author" 的那行。
+  # 不能用 RS="{" 在整份 JSON 里找：authors 段的 apps 数组里也有
+  # "pkg": "<pkg>"，会先命中那里，而那里没有 author 字段。
+  reg_prepare "$regfile"
+  blk=$(grep -F "$pkg$TAB" "$REG_DIR/apps.tsv" 2>/dev/null | grep 'author' | head -1 | cut -f2-)
   [ -z "$blk" ] && return 1
-  # 块内每个 source 有 author + base
   printf '%s' "$blk" \
-    | $BB awk '{ n=split($0,a,/"author": "/); for(i=2;i<=n;i++) print "\"author\": \"" a[i] }' \
-    | while IFS= read -r sblk; do
-        a=$(printf '%s' "$sblk" | sed -n 's/.*"author": "\([^"]*\)".*/\1/p' | head -1)
+    | $BB awk '{ n=split($0,a,/"author": "/); for(i=2;i<=n;i++){ s=a[i]; sub(/".*/,"",s); print s } }' \
+    | while IFS= read -r a; do
         [ -z "$a" ] && continue
         [ -n "$onlyauthor" ] && [ "$a" != "$onlyauthor" ] && continue
-        # base 从 authors 数组里查
         b=$(reg_author_field "$regfile" "$a" base)
         [ -z "$b" ] && continue
         echo "black|${b}${pkg}.txt"
@@ -197,13 +268,17 @@ do_list() {
       printf '%s\n' "----------------------------------------------------------------"
       reg_authors "$regfile" | while IFS= read -r id; do
         dv=$(reg_author_field "$regfile" "$id" device)
-        printf '%-18s %-10s %6s %8s %8s\n' "$id" "${dv:-?}" "-" "-" "-"
+        ac=$(reg_author_num "$regfile" "$id" app_count)
+        bt=$(reg_author_num "$regfile" "$id" black_total)
+        wt=$(reg_author_num "$regfile" "$id" white_total)
+        printf '%-18s %-10s %6s %8s %8s\n' "$id" "${dv:-?}" "${ac:-?}" "${bt:-?}" "${wt:-?}"
       done
       printf '%s\n' "----------------------------------------------------------------"
-      echo "说明：APP 数/条数需读该上传人的 index.json，"
-      echo "      用 rules_fetch.sh list --by=app --author=<ID> 查看明细。"
+      echo "按 APP 看明细：rules_fetch.sh list --by=app --author=<ID>"
       ;;
     app)
+      # 必须先 prepare，否则 REG_DIR/apps.tsv 不存在，来源列会是空的
+      reg_prepare "$regfile"
       printf '%-38s %-16s %s\n' "包名" "名称" "来源（上传人 / 黑 / 白）"
       printf '%s\n' "--------------------------------------------------------------------------"
       $BB tr -d '\n\r' <"$regfile" 2>/dev/null \
@@ -213,8 +288,11 @@ do_list() {
             [ -z "$pkg" ] && continue
             [ -n "$app_filter" ] && [ "$pkg" != "$app_filter" ] && continue
             nm=$(printf '%s' "$blk" | sed -n 's/.*"name": "\([^"]*\)".*/\1/p' | head -1)
-            srcs=$(printf '%s' "$blk" \
-              | $BB awk '{ n=split($0,a,/"author": "/); for(i=2;i<=n;i++){s=a[i]; sub(/".*/,"",s); printf "%s ", s} }')
+            # 来源从 apps.tsv 里抽 author。
+            # 必须过滤含 "author" 的行：authors 段的 apps 数组里也有
+            # "pkg": "<pkg>"，但那里没有 author 字段，取第一条会拿到空值。
+            srcs=$(grep -F "$pkg$TAB" "$REG_DIR/apps.tsv" 2>/dev/null | grep 'author' | head -1 | cut -f2- \
+              | awk '{ n=split($0,a,/"author": "/); for(i=2;i<=n;i++){s=a[i]; sub(/".*/,"",s); printf "%s ", s} }')
             [ -n "$author_filter" ] && case " $srcs " in *" $author_filter "*) ;; *) continue ;; esac
             printf '%-38s %-16s %s\n' "$pkg" "${nm:-$pkg}" "$srcs"
           done
@@ -279,9 +357,11 @@ do_show() {
   [ -z "$targets" ] && { echo "用法: rules_fetch.sh show <目标>" >&2; return 2; }
   echo "=== 拉取聚合索引 ==="
   load_registry "$registry_url" "$regfile" || { echo "索引拉取失败"; return 5; }
+  reg_prepare "$regfile"
   echo
 
-  collect | sort -u | while IFS='|' read -r kind url; do
+  collect >"$TMPD/plan.txt" 2>/dev/null
+  sort -u "$TMPD/plan.txt" | while IFS='|' read -r kind url; do
     [ -z "$url" ] && continue
     case "$type" in black) [ "$kind" != "black" ] && continue ;; white) [ "$kind" != "white" ] && continue ;; esac
     if ! fetch_url "$url" "$TMPD/one.txt"; then
@@ -309,6 +389,7 @@ do_pull() {
 
   echo "=== 拉取聚合索引 ==="
   load_registry "$registry_url" "$regfile" || { echo "索引拉取失败"; return 5; }
+  reg_prepare "$regfile"
   echo "导入方式: $([ "$mode" = merge ] && echo 合并（原有规则保留） || echo 覆盖（原有规则被替换，自动备份）)"
   echo "规则类型: $type"
   echo
@@ -316,7 +397,9 @@ do_pull() {
   local mb="$TMPD/m.black" mw="$TMPD/m.white" nb=0 nw=0 got
   : >"$mb"; : >"$mw"
 
-  collect | sort -u >"$TMPD/plan.txt"
+  collect >"$TMPD/plan.txt" 2>/dev/null
+  sort -u "$TMPD/plan.txt" >"$TMPD/plan.sorted.txt"
+  mv -f "$TMPD/plan.sorted.txt" "$TMPD/plan.txt"
   echo "=== 下载 ==="
   while IFS='|' read -r kind url; do
     [ -z "$url" ] && continue

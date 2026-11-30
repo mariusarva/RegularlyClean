@@ -61,6 +61,26 @@ def main():
                     "black": a.get("black", 0),
                     "white": a.get("white", 0),
                 })
+            # 同时生成该人的合并文件，供 author 级整份下载（避免 42 个 APP 逐个请求）
+            for kind, suffix in (("black", ".txt"), ("white", ".white.txt")):
+                outp = os.path.join(d, "__all__" + suffix)
+                lines = [
+                    "# ============================================================",
+                    "# RegularlyClean · %s · 全部%s规则" % (aid, "黑名单" if kind == "black" else "白名单"),
+                    "# 由 tools/build-registry.py 合并，供整份下载使用",
+                    "# ============================================================",
+                ]
+                for a in meta.get("apps", []):
+                    fp = os.path.join(d, a["pkg"] + suffix)
+                    if not os.path.isfile(fp):
+                        continue
+                    for line in open(fp, encoding="utf-8"):
+                        t = line.strip()
+                        if t and not t.startswith("#"):
+                            lines.append(t)
+                with open(outp, "w", encoding="utf-8") as f:
+                    f.write("\n".join(lines) + "\n")
+
             authors.append({
                 "id": aid,
                 "name": meta.get("name", aid),

@@ -1,0 +1,15 @@
+# ============================================================
+# RegularlyClean · mariusarva · 全部白名单规则
+# 由 tools/build-registry.py 合并，供整份下载使用
+# ============================================================
+/data/media/0/Android/data/com.tencent.mm/MicroMsg/
+/data/media/0/Android/data/com.tencent.mobileqq/Tencent/
+/data/media/0/Android/data/com.tencent.mobileqq/cache/tencent
+/data/media/0/Android/data/com.tencent.mobileqq/cache/ae
+/data/media/0/Android/data/com.tencent.mobileqq/cache/square
+/data/media/0/Android/data/bin.mt.plus/
+/data/media/0/Android/data/com.android.soundrecorder/
+/data/media/0/Android/data/com.tmri.app.main/
+/data/media/0/Android/data/com.android.thememanager/
+/data/media/0/Android/data/com.miui.cloudservice/
+/data/media/0/Android/data/com.miui.gallery/
