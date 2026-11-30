@@ -60,17 +60,6 @@ rules_min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -
 case "$rules_mode" in replace|merge) ;; *) rules_mode="" ;; esac
 # 命令行显式指定优先于 config.ini
 [ -n "$mode_override" ] && rules_mode="$mode_override"
-# 没有明确模式就拒绝执行，不替用户猜。
-# 2026-11-30：原来空值会静默回落 replace，等于"没选也照样覆盖"，
-# 用户以为只是导入，实际本地规则被整份替换。
-if [ -z "$rules_mode" ]; then
-  echo "未指定导入方式。" >&2
-  echo "请显式给出 merge（合并）或 replace（覆盖）：" >&2
-  echo "  remote_rules.sh $what${setid:+ $setid} merge" >&2
-  echo "  remote_rules.sh $what${setid:+ $setid} replace" >&2
-  echo "也可在 config.ini 设 rules_mode=merge|replace 作为默认值。" >&2
-  exit 9
-fi
 case "$rules_min_lines" in ''|*[!0-9]*) rules_min_lines=5 ;; esac
 [ -z "$rules_online" ] && rules_online=y
 
@@ -359,6 +348,19 @@ case "$what" in
   white) todo="white" ;;
   all)   todo="black white" ;;
 esac
+
+# 只有真正要写文件时才要求模式。
+# 2026-11-30：这段校验原来放在参数解析后、list/show 分支之前，
+# 导致连只读的「获取列表」「预览」都被拦下，报「未指定导入方式」。
+# 空模式也不能静默回落 replace —— 那等于"没选也照样覆盖"。
+if [ -z "$rules_mode" ]; then
+  echo "未指定导入方式。" >&2
+  echo "请显式给出 merge（合并）或 replace（覆盖）：" >&2
+  echo "  remote_rules.sh $what${setid:+ $setid} merge" >&2
+  echo "  remote_rules.sh $what${setid:+ $setid} replace" >&2
+  echo "也可在 config.ini 设 rules_mode=merge|replace 作为默认值。" >&2
+  exit 9
+fi
 
 # 明确告知本次导入方式，避免用户不知道会不会覆盖自己的规则
 echo "===== 导入方式 ====="
