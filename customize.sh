@@ -106,6 +106,23 @@ log_max_kb=2048
 # 自动匹配规则时跳过 .lock/.lck/.pid 文件。
 # 这类文件是应用并发控制的标志，应用运行时删掉可能造成状态不一致。
 auto_keep_lock=y
+# ---------- 在线规则（黑名单 / 白名单远程下载） ----------
+# 是否允许从网络拉取名单（y/n）
+rules_online=y
+
+# 黑名单远程地址，留空则不启用
+rules_url_black=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt
+
+# 白名单远程地址，留空则不启用
+rules_url_white=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-whitelist.txt
+
+# 拉取模式
+#   replace = 整份替换（白名单会强制补模块自保条目）
+#   merge   = 合并到现有名单，已存在的行跳过
+rules_mode=replace
+
+# 远程规则最少有效行数，低于该值视为下载异常，拒绝写入
+rules_min_lines=5
 RC_DEFAULT_CFG
 fi
 

@@ -276,6 +276,9 @@
         <button class="btn ghost" id="btnClearAuto">清空自动规则</button>
         <button class="btn ghost" id="btnClearAll">清空全部规则</button>
       </div>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn ghost" id="btnPullBlack">在线拉取黑名单</button>
+      </div>
       <pre class="out" id="toolOut" hidden></pre>
       <div id="progWrap" hidden style="margin-top:10px">
         <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
@@ -412,6 +415,7 @@
         <button class="btn primary" id="btnSaveWhite">保存</button>
         <button class="btn ghost" id="btnUndoWhite">撤销修改</button>
         <button class="btn ghost" id="btnClearWhite">清空白名单</button>
+        <button class="btn ghost" id="btnPullWhite">在线拉取白名单</button>
       </div>
       <p class="hint">白名单优先级高于黑名单，支持通配符。误删过东西就先把上级目录写进来。</p>
     </div>
@@ -1043,6 +1047,32 @@
       if(code === 0){ loadStatus(); loadAuto(); }
     });
   });
+
+  /* ---------------- 在线拉取规则（2026-11-30 新增） ---------------- */
+  /* 后端 remote_rules.sh：下载 → 校验 → 备份 → 写入。校验失败不动本地文件。 */
+  function doPullRules(btn, what, label){
+    var msg = "将从 config.ini 配置的地址下载" + label + "。\n\n"
+            + "流程：下载 → 校验 → 备份 → 写入。\n"
+            + "下载失败或校验不通过时，现有文件不会改动。\n\n确定继续？";
+    if(!confirm(msg)) return;
+    busy(btn, true);
+    toolOut("下载中…");
+    wsh("rules-update " + what).then(function(r){
+      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      toolOut(out, r.errno !== 0);
+      toast(r.errno === 0 ? (label + "已更新") : "更新失败", r.errno !== 0);
+      busy(btn, false);
+      if(r.errno === 0){
+        loadStatus();
+        if(what === "black" || what === "all") loadList("black");
+        if(what === "white" || what === "all") loadList("white");
+      }
+    });
+  }
+  var btnPullBlack = document.getElementById("btnPullBlack");
+  if(btnPullBlack) btnPullBlack.addEventListener("click", function(){ doPullRules(this, "black", "黑名单"); });
+  var btnPullWhite = document.getElementById("btnPullWhite");
+  if(btnPullWhite) btnPullWhite.addEventListener("click", function(){ doPullRules(this, "white", "白名单"); });
 
   /* ---------------- 规则清空（2026-11-30 新增） ---------------- */
   /* 清空前后端会先自动备份到 backup/pre-clear-时间戳.tar.gz，可在「备份」页恢复 */
