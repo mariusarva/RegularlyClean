@@ -134,6 +134,13 @@ upload_token=
 upload_public=y
 # 上传者标识，留空则自动取 GitHub 用户名（需要 upload_token）
 upload_name=
+
+# 上传后端：gist = 上传到 Gist（只勾 gist 权限即可）
+#           repo = 提交到仓库 rules/authors/<ID>/（需 repo 权限，别人能按 APP 挑）
+upload_backend=gist
+
+# repo 后端使用的仓库（owner/name），仅 upload_backend=repo 时生效
+upload_repo=mariusarva/RegularlyClean
 RC_DEFAULT_CFG
 fi
 

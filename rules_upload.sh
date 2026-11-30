@@ -146,6 +146,7 @@ add_file() {
   [ -z "$content" ] && return 1
   [ -n "$files_json" ] && files_json="$files_json,"
   files_json="$files_json\"$fname\":{\"content\":\"$content\"}"
+  cp -f "$src" "$TMPD/up_$fname" 2>/dev/null
   cnt=$((cnt + 1))
   echo "  + $fname  ($(wc -c <"$src" | tr -dc 0-9) B)"
   return 0
@@ -226,37 +227,122 @@ pub="true"
 printf '{"description":"%s","public":%s,"files":{%s}}' "$desc" "$pub" "$files_json" >"$TMPD/body.json"
 echo "请求体: $(wc -c <"$TMPD/body.json" | tr -dc 0-9) 字节，$cnt 个文件"
 
-echo "---- 上传 ----"
-if [ -n "$upload_token" ]; then
+# ---------- 上传 ----------
+# GitHub 2018 年就关闭了匿名创建 Gist，无 token 必然 401。
+# 所以不再尝试匿名请求，直接明确报错并给出获取地址。
+if [ -z "$upload_token" ]; then
+  echo "上传需要 GitHub Token。" >&2
+  echo >&2
+  echo "1. 打开 https://github.com/settings/tokens" >&2
+  echo "2. 生成 token，勾选权限：" >&2
+  echo "     gist  —— 只上传到 Gist（最简单）" >&2
+  echo "     repo  —— 上传到仓库 rules/authors/<ID>/（别人能按 APP 挑）" >&2
+  echo "3. 填进 config.ini：" >&2
+  echo "     upload_token=ghp_xxxx" >&2
+  echo >&2
+  echo "注：GitHub 已不支持匿名创建 Gist，无 token 无法上传。" >&2
+  exit 6
+fi
+
+# 后端选择：gist（默认）或 repo
+upload_backend=$(sed -n 's/^upload_backend=//p' "$config" 2>/dev/null | head -1)
+case "$upload_backend" in
+  repo|gist) ;;
+  *) upload_backend=gist ;;
+esac
+
+echo "---- 上传（$upload_backend）----"
+
+if [ "$upload_backend" = "gist" ]; then
   resp=$(/system/bin/curl -sS --connect-timeout 20 --max-time 120 -X POST \
     -H "Authorization: Bearer $upload_token" \
     -H "Accept: application/vnd.github+json" \
     -H "Content-Type: application/json" \
     --data-binary "@$TMPD/body.json" \
     https://api.github.com/gists 2>&1)
-else
-  resp=$(/system/bin/curl -sS --connect-timeout 20 --max-time 120 -X POST \
-    -H "Accept: application/vnd.github+json" \
-    -H "Content-Type: application/json" \
-    --data-binary "@$TMPD/body.json" \
-    https://api.github.com/gists 2>&1)
+
+  case "$resp" in
+    *'"html_url"'*) ;;
+    *)
+      echo "上传失败。服务端返回："
+      printf '%s\n' "$resp" | head -20
+      exit 7
+      ;;
+  esac
+
+  gist_url=$(printf '%s' "$resp" | sed -n 's/.*"html_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+  echo "Gist 地址: $gist_url"
+  echo
+  echo "按 APP 分发：把这些文件整理成 rules/authors/<你的ID>/ 结构，"
+  echo "再跑 tools/build-registry.py 生成 registry.json。"
+  logd "[upload] 规则已上传 Gist: $gist_url"
+  echo
+  echo "完成。"
+  exit 0
 fi
 
-case "$resp" in
-  *'"html_url"'*) ;;
-  *)
-    echo "上传失败。服务端返回："
-    printf '%s\n' "$resp" | head -20
-    exit 6
-    ;;
-esac
+# ---- repo 后端：逐个文件提交到 rules/authors/<ID>/ ----
+repo_slug=$(sed -n 's/^upload_repo=//p' "$config" 2>/dev/null | head -1)
+[ -z "$repo_slug" ] && repo_slug="mariusarva/RegularlyClean"
+author_id=$(printf '%s' "$owner" | tr -c "$SAFE_SET" '_')
 
-gist_url=$(printf '%s' "$resp" | sed -n 's/.*"html_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
-echo "Gist 地址: $gist_url"
+echo "仓库: $repo_slug"
+echo "目录: rules/authors/$author_id/"
+
+api() {
+  local method="$1" path="$2" data="$3"
+  if [ -n "$data" ]; then
+    /system/bin/curl -sS --connect-timeout 20 --max-time 90 -X "$method" \
+      -H "Authorization: Bearer $upload_token" \
+      -H "Accept: application/vnd.github+json" \
+      -H "Content-Type: application/json" \
+      --data-binary "@$data" \
+      "https://api.github.com$path" 2>&1
+  else
+    /system/bin/curl -sS --connect-timeout 20 --max-time 90 -X "$method" \
+      -H "Authorization: Bearer $upload_token" \
+      -H "Accept: application/vnd.github+json" \
+      "https://api.github.com$path" 2>&1
+  fi
+}
+
+n_ok=0
+n_bad=0
+
+# 直接从临时目录里已生成的片段逐个提交（比解析 body.json 稳）
+for f in "$TMPD"/up_*.txt; do
+  [ -f "$f" ] || continue
+  fname=$(basename "$f")
+  fname=$(printf '%s' "$fname" | sed 's/^up_//')
+  b64=$(base64 -w 0 "$f" 2>/dev/null || base64 "$f" | tr -d '\n')
+  api_path="/repos/$repo_slug/contents/rules/authors/$author_id/$fname"
+
+  # 先查是否已存在，取 sha 用于覆盖
+  sha=$(api GET "$api_path" "" | sed -n 's/.*"sha"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1/p' | head -1)
+
+  {
+    printf '{"message":"chore(rules): %s from %s","content":"%s"' "$fname" "$device_code" "$b64"
+    [ -n "$sha" ] && printf ',"sha":"%s"' "$sha"
+    printf '}'
+  } >"$TMPD/put.json"
+
+  r=$(api PUT "$api_path" "$TMPD/put.json")
+  case "$r" in
+    *'"content"'*|*'"commit"'*)
+      echo "  OK   $fname"
+      n_ok=$((n_ok + 1))
+      ;;
+    *)
+      echo "  失败 $fname"
+      printf '%s\n' "$r" | head -5
+      n_bad=$((n_bad + 1))
+      ;;
+  esac
+done
+
 echo
-echo "别人要按 APP 挑选你的规则，需要把这些文件整理成"
-echo "rules/authors/<你的ID>/ 结构并生成 registry.json（见仓库 tools/build-registry.py）。"
-logd "[upload] 规则已上传: $gist_url"
+echo "成功 $n_ok 个，失败 $n_bad 个"
+logd "[upload] 规则已提交到 $repo_slug/rules/authors/$author_id/（$n_ok 成功）"
 echo
-echo "完成。"
+echo "下一步：跑 tools/build-registry.py 更新 registry.json，别人才能按 APP 挑到你的规则。"
 exit 0
