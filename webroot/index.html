@@ -76,12 +76,11 @@
 
   /* ---------- 标签条 ---------- */
   nav{
-    position:relative; flex:0 0 auto; margin:2px 12px 8px; padding:4px;
+    /* 7 个标签要一屏显示，不做横向滚动 */
+    position:relative; flex:0 0 auto; margin:2px 10px 8px; padding:3px;
     background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
-    display:flex; gap:2px; overflow-x:auto; overflow-y:hidden;
-    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+    display:flex; gap:0; overflow:hidden;
   }
-  nav::-webkit-scrollbar{display:none}
   nav .ind{
     /* 宽度与位移都由 JS 按目标按钮的实际 rect 设置。
        原来写死 width:calc((100% - 8px)/6)，加第 7 个标签后
@@ -93,9 +92,11 @@
     pointer-events:none;
   }
   nav button{
-    position:relative; z-index:1; flex:0 0 auto; border:0; background:transparent; color:var(--dim);
-    font-size:12.5px; font-weight:600; padding:8px 11px; border-radius:var(--r-sm); font-family:inherit;
-    transition:color .25s; white-space:nowrap;
+    position:relative; z-index:1; flex:1 1 0; min-width:0; border:0; background:transparent; color:var(--dim);
+    /* 字号随屏宽缩放：360dp 窄屏约 10.2px，420dp 约 11.9px，7 个标签都放得下 */
+    font-size:clamp(9.5px, 2.75vw, 12px);
+    font-weight:600; padding:9px 1px; border-radius:var(--r-sm); font-family:inherit;
+    transition:color .25s; white-space:nowrap; letter-spacing:-.2px;
   }
   nav button.on{color:var(--txt)}
 
@@ -159,6 +160,16 @@
   button.btn.ghost{background:transparent}
   button.btn.danger{color:var(--danger); border-color:color-mix(in srgb, var(--danger) 35%, transparent); background:color-mix(in srgb, var(--danger) 10%, transparent)}
   button.btn[disabled]{opacity:.45}
+  /* 选中态用独立类名，不复用 primary：
+     primary 是深色文字配渐变底，但 .ghost 定义在 .primary 之后，
+     同时挂 ghost + primary 时 .ghost 的 transparent 背景会盖掉渐变，
+     深色文字落在深色卡片上 → 看着像没字。 */
+  button.btn.mode-on{
+    background:linear-gradient(140deg,var(--acc),var(--acc2));
+    color:var(--on-acc);
+    border-color:transparent;
+    box-shadow:0 8px 22px -14px var(--acc);
+  }
 
   label.f{display:block; margin-bottom:12px}
   label.f .lb{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px}
@@ -1246,8 +1257,10 @@
     var h = document.getElementById("modeHint");
     if(h) h.innerHTML = "当前选择：<b>" + (m === "merge" ? "合并导入" : "覆盖导入") + "</b>"
       + (m === "merge" ? "（原有规则保留）" : "（原有规则被替换，自动备份）");
-    document.getElementById("btnModeMerge").classList.toggle("primary", m === "merge");
-    document.getElementById("btnModeReplace").classList.toggle("primary", m === "replace");
+    var bm = document.getElementById("btnModeMerge");
+    var br = document.getElementById("btnModeReplace");
+    if(bm) bm.classList.toggle("mode-on", m === "merge");
+    if(br) br.classList.toggle("mode-on", m === "replace");
   }
   var _bm = document.getElementById("btnModeMerge");
   if(_bm) _bm.addEventListener("click", function(){ setMode("merge"); });
