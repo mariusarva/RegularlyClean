@@ -1,0 +1,12 @@
+# ============================================================
+# RegularlyClean · com.tencent.mm · 黑名单
+# 来源: mariusarva · 机型 pudding
+# 导出: 2026-11-30 20:18
+# ============================================================
+/data/media/0/Android/data/com.tencent.mm/cache/&*
+/data/user_de/0/com.tencent.mm/code_cache/&*
+/data/data/com.tencent.mm/app_webviewcache/&*
+/data/data/com.tencent.mm/app_wv_reserved_space_shinker/&*
+/data/data/com.tencent.mm/MicroMsg/webview_tmpl/&*
+/data/data/com.tencent.mm/files/xlog/&*
+/data/media/0/Android/data/com.tencent.mm/MicroMsg/xlog/&*
