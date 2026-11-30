@@ -78,19 +78,24 @@
   nav{
     position:relative; flex:0 0 auto; margin:2px 12px 8px; padding:4px;
     background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
-    display:flex; gap:2px; overflow:hidden;
+    display:flex; gap:2px; overflow-x:auto; overflow-y:hidden;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
   }
+  nav::-webkit-scrollbar{display:none}
   nav .ind{
-    position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 8px)/6);
+    /* 宽度与位移都由 JS 按目标按钮的实际 rect 设置。
+       原来写死 width:calc((100% - 8px)/6)，加第 7 个标签后
+       指示块只有按钮宽的 6/7，越往右偏得越多，看起来"全是错位"。 */
+    position:absolute; top:4px; bottom:4px; left:0; width:0;
     border-radius:var(--r-sm); background:var(--ind-bg);
     border:1px solid var(--ind-bd);
-    transition:transform .34s cubic-bezier(.22,.61,.36,1);
+    transition:transform .34s cubic-bezier(.22,.61,.36,1), width .34s cubic-bezier(.22,.61,.36,1);
     pointer-events:none;
   }
   nav button{
-    position:relative; z-index:1; flex:1; border:0; background:transparent; color:var(--dim);
-    font-size:12.5px; font-weight:600; padding:8px 0; border-radius:var(--r-sm); font-family:inherit;
-    transition:color .25s;
+    position:relative; z-index:1; flex:0 0 auto; border:0; background:transparent; color:var(--dim);
+    font-size:12.5px; font-weight:600; padding:8px 11px; border-radius:var(--r-sm); font-family:inherit;
+    transition:color .25s; white-space:nowrap;
   }
   nav button.on{color:var(--txt)}
 
@@ -99,12 +104,20 @@
   .page{
     position:absolute; inset:0; overflow-y:auto; overscroll-behavior:contain;
     padding:2px 14px calc(22px + env(safe-area-inset-bottom));
-    transition:transform .42s cubic-bezier(.22,.61,.36,1), opacity .34s ease;
-    will-change:transform,opacity;
+    transition:transform .34s cubic-bezier(.22,.61,.36,1), opacity .28s ease;
     -webkit-overflow-scrolling:touch;
+    /* 不给所有页加 will-change：7 个页面同时提升为合成层，
+       每层还带长文本（黑名单 128 行、日志 1000 行），会明显掉帧。
+       只让当前页参与合成，其余页 display:none 彻底移出渲染树。 */
   }
   .page::-webkit-scrollbar{width:0}
-  .page:not(.on){opacity:.25; pointer-events:none}
+  .page:not(.on){
+    opacity:0; pointer-events:none;
+    /* 离屏页不渲染内容，翻页时也不做逐帧重绘 */
+    content-visibility:auto;
+    contain:layout style paint;
+  }
+  .page.on{will-change:transform}
 
   /* ---------- 卡片 ---------- */
   .card{
@@ -425,27 +438,6 @@
     </div>
   </section>
 
-  <!-- ============ 4 备份 ============ -->
-  <section class="page" id="p4">
-    <div class="card">
-      <h3><span class="bar"></span>新建备份</h3>
-      <p class="hint" style="margin-top:0">打包 blacklist.txt、whitelist.txt、config.ini 三个文件，存到
-        /data/media/0/Android/RegularlyClean/backup/，文件名带时间戳。</p>
-      <div class="btns" style="margin-top:10px">
-        <button class="btn primary" id="btnBackup">立即备份</button>
-        <button class="btn ghost" id="btnBkReload">刷新列表</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3><span class="bar"></span>备份列表</h3>
-      <div id="bkList"><div class="hint">读取中…</div></div>
-      <p class="hint">恢复前会自动把当前配置另存为 <b>pre-restore-时间戳.tar.gz</b>，恢复后自动重建定时并重启守护。<br>
-        备份文件也可以用文件管理器拷走，换机时放回 backup 目录即可在这里导入。</p>
-      <pre class="out" id="bkOut" hidden></pre>
-    </div>
-  </section>
-
   <!-- ============ 6 规则集 ============ -->
   <section class="page" id="p6">
     <div class="card">
@@ -494,6 +486,27 @@
         换自己的规则集：改 <b>rules_url_black</b> / <b>rules_url_white</b>，或在索引里加一项。<br>
         关闭该功能：<b>rules_online=n</b>。
       </p>
+    </div>
+  </section>
+
+  <!-- ============ 4 备份 ============ -->
+  <section class="page" id="p4">
+    <div class="card">
+      <h3><span class="bar"></span>新建备份</h3>
+      <p class="hint" style="margin-top:0">打包 blacklist.txt、whitelist.txt、config.ini 三个文件，存到
+        /data/media/0/Android/RegularlyClean/backup/，文件名带时间戳。</p>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn primary" id="btnBackup">立即备份</button>
+        <button class="btn ghost" id="btnBkReload">刷新列表</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>备份列表</h3>
+      <div id="bkList"><div class="hint">读取中…</div></div>
+      <p class="hint">恢复前会自动把当前配置另存为 <b>pre-restore-时间戳.tar.gz</b>，恢复后自动重建定时并重启守护。<br>
+        备份文件也可以用文件管理器拷走，换机时放回 backup 目录即可在这里导入。</p>
+      <pre class="out" id="bkOut" hidden></pre>
     </div>
   </section>
 
@@ -594,6 +607,21 @@
   }
 
   /* ---------------- 翻页 ---------------- */
+  /* page 一律用 DOM 下标（pages 数组位置），不用 data-p 的数字。
+     2026-11-30 修：原来 go() 拿 data-p 当数组下标，
+     而 data-p 是页面编号（新增规则集页后编号是 0,1,2,3,6,4,5），
+     两者错位导致点「规则集」跳到「日志」。 */
+  var PIDS = pages.map(function(p){ return p.id; });   // ["p0","p1","p2","p3","p6","p4","p5"]
+  function idxOfPid(pid){ return PIDS.indexOf(pid); }
+
+  /* 每个页面 id 对应的懒加载动作 */
+  var PAGE_ENTER = {
+    p0: function(){ loadStatus(); },
+    p6: function(){ setMode(RULES_MODE); },
+    p4: function(){ loadBackups(); },
+    p5: function(){ loadLog(300); }
+  };
+
   function render(){
     pages.forEach(function(p, i){
       var d = i - page;
@@ -604,13 +632,21 @@
     });
     navBtns.forEach(function(b, i){ b.classList.toggle("on", i === page); });
     dots.forEach(function(d, i){ d.classList.toggle("on", i === page); });
+    /* 指示块按目标按钮的实际位置与宽度定位。
+       用 offsetLeft/offsetWidth（相对 nav，已含 padding），
+       不受标签数量、文字长度、横向滚动影响。 */
     var ind = document.getElementById("ind");
-    ind.style.width = "calc((100% - 8px)/" + PAGES + ")";
-    ind.style.transform = "translateX(" + (page * 100) + "%)";
-    if(page === 0) loadStatus();
-    if(page === 4) loadBackups();
-    if(page === 5) loadLog(300);
-    if(page === 6) setMode(RULES_MODE);
+    var curBtn = navBtns[page];
+    if(ind && curBtn){
+      ind.style.width = curBtn.offsetWidth + "px";
+      ind.style.transform = "translateX(" + curBtn.offsetLeft + "px)";
+    }
+    /* 当前标签滚进可视区，避免 7 个标签时选中项在屏外 */
+    if(curBtn && curBtn.scrollIntoView){
+      try{ curBtn.scrollIntoView({block:"nearest", inline:"nearest"}); }catch(e){}
+    }
+    var fn = PAGE_ENTER[PIDS[page]];
+    if(fn) fn();
   }
   function go(p){
     p = Math.max(0, Math.min(PAGES - 1, p));
@@ -618,8 +654,9 @@
     page = p;
     render();
   }
-  navBtns.forEach(function(b){
-    b.addEventListener("click", function(){ go(parseInt(b.dataset.p, 10)); });
+  /* 导航按钮按 DOM 顺序绑定下标，不再读 data-p */
+  navBtns.forEach(function(b, i){
+    b.addEventListener("click", function(){ go(i); });
   });
 
   // 滑动翻页 + 左右方向键
