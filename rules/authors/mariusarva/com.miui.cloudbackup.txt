@@ -1,6 +1,6 @@
 # ============================================================
-# RegularlyClean · 黑名单片段 · com.miui.cloudbackup
-# 共 1 条规则，来源 mariusarva 实机配置
-# 可单独下载，也可在 WebUI「规则集」页按 APP 勾选
+# RegularlyClean · com.miui.cloudbackup · 黑名单
+# 来源: mariusarva · 机型 pudding
+# 导出: 2026-11-30 20:24
 # ============================================================
 /data/media/0/Android/data/com.miui.cloudbackup/cache/&*
