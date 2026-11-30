@@ -1,6 +1,0 @@
-# ============================================================
-# RegularlyClean · cn.ninebot.ninebot · 黑名单
-# 来源: mariusarva · 机型 pudding
-# 导出: 2026-11-30 20:18
-# ============================================================
-/data/media/0/Android/data/cn.ninebot.ninebot/cache/&*
