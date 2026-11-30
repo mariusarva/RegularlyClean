@@ -140,6 +140,61 @@ GitHub Actions 会自动打包、创建 Release、回写 `update.json`。
 
 ---
 
+## 测试在线更新
+
+仓库自带 `tools/check-update.py`，完整模拟模块管理器的更新检查流程，不用真装一遍。
+
+```sh
+# 在仓库根目录，用设备上的 module.prop 跑
+cp /data/adb/modules/RegularlyClean/module.prop /tmp/local.prop
+python3 tools/check-update.py /tmp/local.prop
+```
+
+它做的事和 KernelSU / Magisk 一致：
+
+1. 读本地 `module.prop` 的 `versionCode`
+2. 拉 `updateJson` 指向的 `update.json`
+3. 比较 `versionCode`，判断是否有更新
+4. 有更新则下载 `zipUrl`，检查压缩包完整性与关键文件是否齐全
+5. 核对包内 `module.prop` 的 `id` / `versionCode` 与 `update.json` 是否一致
+
+### 两种场景
+
+**同版本**（预期「已是最新」）：
+
+```sh
+python3 tools/check-update.py /tmp/local.prop
+```
+
+**有更新**（预期「检测到新版本」+ 下载校验通过）：
+
+```sh
+sed 's/^versionCode=.*/versionCode=999/' /tmp/local.prop > /tmp/old.prop
+python3 tools/check-update.py /tmp/old.prop
+```
+
+### 真机验证
+
+装上一版，然后：
+
+- **KernelSU**：模块页 → 右上角菜单 → 检查更新
+- **Magisk**：模块页下拉刷新，或重启 Magisk App
+
+模块管理器只比较 `versionCode`，所以**发新版务必递增它**（例如 1.0 → 1.1 用 1000 → 1100）。
+
+### 手动核对端点
+
+```sh
+curl -s https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/update.json
+curl -sI https://github.com/mariusarva/RegularlyClean/releases/download/v1.0/RegularlyClean-1.0.zip | head -3
+```
+
+第一条应返回 `version` / `versionCode` / `zipUrl` / `changelog` 四个字段；
+第二条应返回 `302` 跳转后 `200` 且 `Content-Length` 与实际包大小一致。
+
+> `raw.githubusercontent.com` 有 CDN 缓存，刚发布的 `update.json` 可能延迟几十秒才刷新。
+> 排查时优先用 `gh api repos/mariusarva/RegularlyClean/contents/update.json` 直读，绕过缓存。
+
 ## 已知环境适配
 
 - HyperOS 会把 `/apps/uid_<n>` 整个 cgroup `freeze=1`，模块的 crond 与监测进程会被一起冻住（进程在但不干活）。模块启动后会自动把这两个进程迁到 `/system` cgroup，并在每次清理时自愈。
