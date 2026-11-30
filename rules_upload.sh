@@ -112,11 +112,12 @@ if [ "$cmd" = "scan" ]; then
   echo "=== 本机已装应用（含可导出规则）==="
   printf '%-40s %5s %5s\n' "包名" "黑" "白"
   printf '%s\n' "--------------------------------------------------"
-  pm list packages -3 2>/dev/null | sed 's/^package://' | sort | while IFS= read -r pkg; do
+  pm list packages 2>/dev/null | sed 's/^package://' | sort | while IFS= read -r pkg; do
     extract_pkg "$pkg" "$Black_List" "$TMPD/b.txt"
     extract_pkg "$pkg" "$White_List" "$TMPD/w.txt"
-    nb=$(grep -c . "$TMPD/b.txt" 2>/dev/null || echo 0)
-    nw=$(grep -c . "$TMPD/w.txt" 2>/dev/null || echo 0)
+    # grep -c 空文件时输出 0 且退出码 1，用 || echo 0 会多出一个 0
+    nb=$(grep -c . "$TMPD/b.txt" 2>/dev/null); [ -z "$nb" ] && nb=0
+    nw=$(grep -c . "$TMPD/w.txt" 2>/dev/null); [ -z "$nw" ] && nw=0
     [ "$nb" = "0" ] && [ "$nw" = "0" ] && continue
     printf '%-40s %5s %5s\n' "$pkg" "$nb" "$nw"
   done
@@ -165,7 +166,7 @@ elif [ "$by" = "app" ]; then
     echo "指定 APP: $list"
   else
     echo "扫描本机已装应用，按 APP 分组…"
-    pm list packages -3 2>/dev/null | sed 's/^package://' | sort >"$TMPD/all.txt"
+    pm list packages 2>/dev/null | sed 's/^package://' | sort >"$TMPD/all.txt"
     while IFS= read -r pkg; do
       extract_pkg "$pkg" "$Black_List" "$TMPD/b.txt"
       [ -s "$TMPD/b.txt" ] && echo "$pkg"

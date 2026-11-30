@@ -69,26 +69,30 @@ case "$1" in
 
 # 在线拉取黑名单 / 白名单（2026-11-30 新增）
 # 用法：webui.sh rules-update <black|white|all>
-# 实际逻辑在 remote_rules.sh：先下载校验，通过才备份并写入，失败不动本地
-# 规则集相关动作（2026-11-30）
-#   rules-list                                            列出可选规则集（含条数）
-#   rules-show <id>                                       预览明细
-#   rules-import <black|white|all> <id> [merge|replace]   导入
-#   rules-upload <black|white|all>                        上传到 Gist
+# 实际逻辑在 rules_fetch.sh：先下载校验，通过才备份并写入，失败不动本地
+# 规则集相关动作（2026-11-30 统一到 rules_fetch / rules_upload）
+#   rules-list [--by=set|app|author]          列出规则集（按规则集/APP/上传人）
+#   rules-show <目标> [--type=...]            预览
+#   rules-import <目标...> --mode=... --type=...  导入
+#   rules-upload <scan|push> [参数...]        上传
 rules-list)
-  sh "$MODDIR/remote_rules.sh" list 2>&1
+  shift 2>/dev/null
+  sh "$MODDIR/rules_fetch.sh" list "$@" 2>&1
   ;;
 rules-show)
-  sh "$MODDIR/remote_rules.sh" show "${2:-}" 2>&1
+  shift 2>/dev/null
+  sh "$MODDIR/rules_fetch.sh" show "$@" 2>&1
   ;;
 rules-import)
-  sh "$MODDIR/remote_rules.sh" "${2:-all}" "${3:-}" "${4:-}" 2>&1
+  shift 2>/dev/null
+  sh "$MODDIR/rules_fetch.sh" pull "$@" 2>&1
   ;;
 rules-upload)
-  sh "$MODDIR/upload_rules.sh" "${2:-all}" 2>&1
+  shift 2>/dev/null
+  sh "$MODDIR/rules_upload.sh" "$@" 2>&1
   ;;
-rules-update)
-  sh "$MODDIR/remote_rules.sh" "${2:-all}" 2>&1
+rules-sources)
+  sh "$MODDIR/rules_fetch.sh" sources 2>&1
   ;;
 
 status)

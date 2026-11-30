@@ -458,9 +458,11 @@
         校验不通过时现有文件不会被改动。
       </p>
       <div class="btns" style="margin-top:10px">
-        <button class="btn ghost" id="btnRuleList">获取列表</button>
+        <button class="btn ghost" id="btnBySet">按规则集</button>
+        <button class="btn ghost" id="btnByApp">按 APP</button>
+        <button class="btn ghost" id="btnByAuthor">按上传人</button>
       </div>
-      <div id="ruleSets" style="margin-top:12px"><div class="hint">点「获取列表」查看可用规则集</div></div>
+      <div id="ruleSets" style="margin-top:12px"><div class="hint">选一个维度查看可用规则</div></div>
     </div>
 
     <div class="card" id="modeCard">
@@ -484,8 +486,11 @@
         需要在 config.ini 里配置 <b>upload_token</b>（GitHub Token，勾 gist 权限）；不配则走匿名。
       </p>
       <div class="btns" style="margin-top:10px">
-        <button class="btn ghost" id="btnUpBlack">上传黑名单</button>
-        <button class="btn ghost" id="btnUpWhite">上传白名单</button>
+        <button class="btn ghost" id="btnUpAll">整份上传</button>
+        <button class="btn ghost" id="btnUpByApp">按 APP 上传</button>
+      </div>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn ghost" id="btnUpScan">扫描可上传的 APP</button>
       </div>
       <pre class="out" id="ruleOut" hidden></pre>
     </div>
@@ -1152,9 +1157,12 @@
     });
   });
 
-  /* ---------------- 规则集页（2026-11-30） ---------------- */
-  /* 后端 remote_rules.sh：下载 → 校验 → 备份 → 写入，失败不动本地。 */
-  var RULES_INDEX = null;
+  /* ---------------- 规则集页（统一到 rules_fetch / rules_upload） ---------------- */
+  /* 两个维度：按上传人看他的 APP；按 APP 看谁上传过。
+     目标写法统一带前缀：author:ID / app:PKG / all */
+
+  var RULES_MODE = "";          // "" | merge | replace，默认不预选
+  var RULE_BY = "set";          // set | app | author
 
   function ruleOut(txt, bad){
     var o = document.getElementById("ruleOut");
@@ -1164,113 +1172,117 @@
     o.classList.toggle("bad", !!bad);
   }
 
-  /* 拉索引并渲染卡片：每个规则集一行，显示条数与两个导入按钮 */
-  function loadRuleSets(){
-    var box = document.getElementById("ruleSets");
-    box.innerHTML = '<div class="hint">读取中…</div>';
-    wsh("rules-list").then(function(r){
-      if(r.errno !== 0){
-        box.innerHTML = '<div class="hint bad">读取失败：' + (r.stderr || "").trim() + '</div>';
-        return;
-      }
-      RULES_INDEX = r.stdout;
-      renderRuleSets(r.stdout);
-    });
-  }
-
-  /* rules-list 返回 remote_rules.sh list 的纯文本；这里只取每行的 id 与条数，
-     再向 wsh 要一次 show 太重，所以直接把 list 的表格原样显示，另外给出按钮。 */
-  function renderRuleSets(txt){
-    var box = document.getElementById("ruleSets");
-    var ids = [];
-    txt.split("\n").forEach(function(line){
-      var m = line.match(/^([A-Za-z0-9._-]+)\s{2,}/);
-      if(m && m[1] !== "ID") ids.push(m[1]);
-    });
-    if(!ids.length){
-      box.innerHTML = '<pre class="out" style="margin:0">' + esc(txt) + '</pre>';
-      return;
-    }
-    var html = '<pre class="out" style="margin:0 0 10px">' + esc(txt) + '</pre>';
-    ids.forEach(function(id){
-      html += '<div class="ruleset" data-id="' + id + '">'
-           +   '<div class="rsname">' + esc(id) + '</div>'
-           +   '<div class="btns" style="margin-top:6px">'
-           +     '<button class="mini go" data-act="show" data-id="' + id + '">预览</button>'
-           +     '<button class="mini" data-act="black" data-id="' + id + '">导入黑名单</button>'
-           +     '<button class="mini" data-act="white" data-id="' + id + '">导入白名单</button>'
-           +     '<button class="mini" data-act="all" data-id="' + id + '">两个都导入</button>'
-           +   '</div>'
-           + '</div>';
-    });
-    box.innerHTML = html;
-    box.querySelectorAll("button[data-act]").forEach(function(b){
-      b.addEventListener("click", function(){
-        var act = b.dataset.act, id = b.dataset.id;
-        if(act === "show") return doShowSet(id);
-        doImportSet(act, id);
-      });
-    });
-  }
-
   function esc(t){
     return String(t == null ? "" : t)
       .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   }
 
-  function doShowSet(id){
-    ruleOut("读取 " + id + " 的规则明细…");
-    wsh("rules-show " + id).then(function(r){
-      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
-      ruleOut(out, r.errno !== 0);
+  /* 拉列表并按维度渲染 */
+  function loadRules(by){
+    RULE_BY = by || RULE_BY;
+    var box = document.getElementById("ruleSets");
+    box.innerHTML = '<div class="hint">读取中…</div>';
+    ["btnBySet","btnByApp","btnByAuthor"].forEach(function(id){
+      var b = document.getElementById(id);
+      if(!b) return;
+      var m = {btnBySet:"set", btnByApp:"app", btnByAuthor:"author"}[id];
+      b.classList.toggle("mode-on", m === RULE_BY);
+    });
+    wsh("rules-list --by=" + RULE_BY).then(function(r){
+      if(r.errno !== 0){
+        box.innerHTML = '<div class="hint bad">读取失败：' + esc((r.stderr || "").trim()) + '</div>';
+        return;
+      }
+      renderRules(r.stdout, RULE_BY);
     });
   }
 
-  function doImportSet(what, id){
+  /* 解析 list 输出：按维度生成可点的卡片 */
+  function renderRules(txt, by){
+    var box = document.getElementById("ruleSets");
+    var html = '<pre class="out" style="margin:0 0 10px">' + esc(txt) + '</pre>';
+
+    if(by === "author"){
+      // 每行：ID  机型  APP数  黑  白
+      var seen = {};
+      txt.split("\n").forEach(function(line){
+        var id = line.trim().split(" ")[0] || "";
+        if(!m) return;
+        var id = m[1];
+        if(id === "上传人" || seen[id]) return;
+        seen[id] = 1;
+        html += '<div class="ruleset">'
+             +  '<div class="rsname">' + esc(id) + '</div>'
+             +  '<div class="btns" style="margin-top:6px">'
+             +    '<button class="mini go" data-act="show" data-t="author:' + esc(id) + '">预览</button>'
+             +    '<button class="mini" data-act="imp" data-t="author:' + esc(id) + '">整份导入</button>'
+             +  '</div></div>';
+      });
+    } else if(by === "app"){
+      // 每行：包名  名称  来源
+      txt.split("\n").forEach(function(line){
+        var pkg = line.trim().split(" ")[0] || "";
+        if(!m) return;
+        var pkg = m[1];
+        if(pkg === "包名") return;
+        html += '<div class="ruleset">'
+             +  '<div class="rsname">' + esc(pkg) + '</div>'
+             +  '<div class="btns" style="margin-top:6px">'
+             +    '<button class="mini go" data-act="show" data-t="app:' + esc(pkg) + '">预览</button>'
+             +    '<button class="mini" data-act="imp" data-t="app:' + esc(pkg) + '">导入</button>'
+             +  '</div></div>';
+      });
+    } else {
+      html += '<div class="hint">用上面的「按 APP」「按上传人」按钮查看可勾选的条目。</div>';
+    }
+    box.innerHTML = html;
+    box.querySelectorAll("button[data-act]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var t = b.dataset.t;
+        if(b.dataset.act === "show") return doShowTarget(t);
+        doImportTarget(t);
+      });
+    });
+  }
+
+  function doShowTarget(t){
+    ruleOut("读取 " + t + " …");
+    wsh("rules-show " + t).then(function(r){
+      ruleOut((r.stdout || "") + (r.stderr ? "\n" + r.stderr : ""), r.errno !== 0);
+    });
+  }
+
+  function doImportTarget(t){
     if(!RULES_MODE){
       toast("请先选择导入方式（合并 / 覆盖）", true);
-      var h = document.getElementById("modeHint");
-      if(h) h.innerHTML = "尚未选择导入方式 —— 点上面两个按钮之一后再导入";
-      var card = document.getElementById("modeCard");
-      if(card && card.scrollIntoView){ try{ card.scrollIntoView({block:"center"}); }catch(e){} }
+      var c = document.getElementById("modeCard");
+      if(c && c.scrollIntoView){ try{ c.scrollIntoView({block:"center"}); }catch(e){} }
       return;
     }
-    var mode = RULES_MODE;
-    var modeName = mode === "merge" ? "合并" : "覆盖";
-    var msg = "将从规则集 " + id + " 导入" + (what === "all" ? "黑名单和白名单" : (what === "black" ? "黑名单" : "白名单"))
-            + "。\n\n导入方式：" + modeName + "\n"
-            + (mode === "merge"
-                ? "远程规则会追加到本地，已存在的行跳过，你原有的规则全部保留。"
-                : "本地文件会被整份替换，原有规则丢失（会自动备份到 backup/）。")
+    var mn = RULES_MODE === "merge" ? "合并" : "覆盖";
+    var msg = "将导入 " + t + "\n\n导入方式：" + mn + "\n"
+            + (RULES_MODE === "merge"
+                ? "远程规则追加到本地，已存在的行跳过，原有规则全部保留。"
+                : "本地文件被整份替换，原有规则丢失（自动备份到 backup/）。")
             + "\n\n确定继续？";
     if(!confirm(msg)) return;
     ruleOut("导入中…");
-    var args = "rules-import " + what + " " + id + " " + mode;
-    wsh(args).then(function(r){
+    wsh("rules-import " + t + " --mode=" + RULES_MODE + " --type=all").then(function(r){
       var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
       ruleOut(out, r.errno !== 0);
       toast(r.errno === 0 ? "导入完成" : "导入失败", r.errno !== 0);
-      if(r.errno === 0){
-        loadStatus();
-        if(what === "black" || what === "all") loadList("black");
-        if(what === "white" || what === "all") loadList("white");
-      }
+      if(r.errno === 0){ loadStatus(); loadList("black"); loadList("white"); }
     });
   }
 
-  /* 导入方式：本地记住选择，仅影响本页发起的导入 */
-  /* 默认不预选：由用户主动挑，避免手滑用错模式 */
-  var RULES_MODE = "";
   function setMode(m){
     RULES_MODE = m || "";
     var h = document.getElementById("modeHint");
     if(h){
-      if(!RULES_MODE){
-        h.innerHTML = "尚未选择导入方式 —— 点上面两个按钮之一后再导入";
-      }else{
-        h.innerHTML = "当前选择：<b>" + (RULES_MODE === "merge" ? "合并导入" : "覆盖导入") + "</b>"
+      h.innerHTML = !RULES_MODE
+        ? "尚未选择导入方式 —— 点上面两个按钮之一后再导入"
+        : "当前选择：<b>" + (RULES_MODE === "merge" ? "合并导入" : "覆盖导入") + "</b>"
           + (RULES_MODE === "merge" ? "（原有规则保留）" : "（原有规则被替换，自动备份）");
-      }
     }
     var bm = document.getElementById("btnModeMerge");
     var br = document.getElementById("btnModeReplace");
@@ -1282,27 +1294,34 @@
   var _br = document.getElementById("btnModeReplace");
   if(_br) _br.addEventListener("click", function(){ setMode("replace"); });
 
-  var _bl = document.getElementById("btnRuleList");
-  if(_bl) _bl.addEventListener("click", loadRuleSets);
+  var _bs = document.getElementById("btnBySet");
+  if(_bs) _bs.addEventListener("click", function(){ loadRules("set"); });
+  var _ba = document.getElementById("btnByApp");
+  if(_ba) _ba.addEventListener("click", function(){ loadRules("app"); });
+  var _bu = document.getElementById("btnByAuthor");
+  if(_bu) _bu.addEventListener("click", function(){ loadRules("author"); });
 
-  /* 上传到 Gist */
-  function doUpload(what, label){
-    var msg = "将把当前" + label + "上传到 GitHub Gist。\n\n"
-            + "文件名：<用户名>-<机型代号>-" + (what === "black" ? "blacklist" : "whitelist") + ".txt\n"
-            + "未配置 upload_token 时走匿名。\n\n确定继续？";
+  /* 上传 */
+  function doUploadArgs(args, label){
+    var msg = "将把" + label + "上传到 GitHub Gist。\n\n未配置 upload_token 时走匿名。\n\n确定继续？";
     if(!confirm(msg)) return;
     ruleOut("上传中…");
-    wsh("rules-upload " + what).then(function(r){
-      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
-      ruleOut(out, r.errno !== 0);
+    wsh("rules-upload " + args).then(function(r){
+      ruleOut((r.stdout || "") + (r.stderr ? "\n" + r.stderr : ""), r.errno !== 0);
       toast(r.errno === 0 ? label + "已上传" : "上传失败", r.errno !== 0);
     });
   }
-  var _ub = document.getElementById("btnUpBlack");
-  if(_ub) _ub.addEventListener("click", function(){ doUpload("black", "黑名单"); });
-  var _uw = document.getElementById("btnUpWhite");
-  if(_uw) _uw.addEventListener("click", function(){ doUpload("white", "白名单"); });
-
+  var _ua = document.getElementById("btnUpAll");
+  if(_ua) _ua.addEventListener("click", function(){ doUploadArgs("push --all", "整份规则"); });
+  var _ub2 = document.getElementById("btnUpByApp");
+  if(_ub2) _ub2.addEventListener("click", function(){ doUploadArgs("push --by=app", "按 APP 分组的规则"); });
+  var _us = document.getElementById("btnUpScan");
+  if(_us) _us.addEventListener("click", function(){
+    ruleOut("扫描中…");
+    wsh("rules-upload scan").then(function(r){
+      ruleOut((r.stdout || "") + (r.stderr ? "\n" + r.stderr : ""), r.errno !== 0);
+    });
+  });
 
   /* ---------------- 规则清空（2026-11-30 新增） ---------------- */
   /* 清空前后端会先自动备份到 backup/pre-clear-时间戳.tar.gz，可在「备份」页恢复 */

@@ -465,39 +465,68 @@ do_pull() {
 }
 
 apply_one() {
-  local src="$1" target="$2" label="$3" before after added line head_keep
+  local src="$1" target="$2" label="$3" before after added line head_keep work
   [ -s "$src" ] || return 0
   before=$(grep -v '^#' "$target" 2>/dev/null | grep -c .)
+
+  # 关键：先在临时文件里拼好完整内容，最后用 mv 原子替换。
+  # 原实现 replace 分支用 cp -f 直接覆盖目标，
+  # 中途被 kill（超时、息屏冻结）会留下半成品 ——
+  # 实测把 blacklist.txt 写成了 0 条。
+  work="$TMPD/apply.$label.tmp"
+  : >"$work" || return 1
+
   if [ "$mode" = "merge" ]; then
+    # 合并：先抄现有内容，再追加不重复的新行
+    [ -f "$target" ] && cat "$target" >"$work"
     added=0
     while IFS= read -r line; do
       [ -z "$line" ] && continue
-      grep -qxF "$line" "$target" 2>/dev/null && continue
-      printf '%s\n' "$line" >>"$target"
+      grep -qxF "$line" "$work" 2>/dev/null && continue
+      printf '%s\n' "$line" >>"$work"
       added=$((added + 1))
     done <"$src"
-    echo "$label: 合并完成（新增 $added 条，原有规则保留）"
   else
-    head_keep="$TMPD/head.txt"
-    grep '^#' "$target" 2>/dev/null >"$head_keep"
-    cat "$head_keep" "$src" >"$TMPD/new.txt"
-    cp -f "$TMPD/new.txt" "$target"
-    echo "$label: 已整份替换（原有规则已丢弃，可从备份恢复）"
+    # 覆盖：保留原文件头部注释，正文换成新规则
+    [ -f "$target" ] && grep '^#' "$target" 2>/dev/null >"$work"
+    cat "$src" >>"$work"
+    added=-1
   fi
+
+  # 白名单补自保条目（写进临时文件，不碰目标）
   if [ "$target" = "$White_List" ]; then
     for p in \
       /data/media/0/Android/RegularlyClean/ \
       /storage/emulated/0/Android/RegularlyClean/ \
       /data/adb/modules/RegularlyClean/; do
-      grep -qxF "$p" "$target" 2>/dev/null || printf '%s\n' "$p" >>"$target"
+      grep -qxF "$p" "$work" 2>/dev/null || printf '%s\n' "$p" >>"$work"
     done
   fi
+
   {
     printf '\n# ---- 下载记录 ----\n'
     printf '# 目标: %s\n' "$targets"
     printf '# 时间: %s\n' "$(date '+%Y-%m-%d %H:%M')"
     printf '# 模式: %s\n' "$mode"
-  } >>"$target"
+  } >>"$work"
+
+  # 内容为空或异常时不覆盖目标
+  if [ ! -s "$work" ]; then
+    echo "$label: 生成内容为空，已中止（目标未改动）"
+    rm -f "$work" 2>/dev/null
+    return 1
+  fi
+
+  chmod 0666 "$work" 2>/dev/null
+  # mv 在同一文件系统内是原子操作，要么全换、要么不动
+  mv -f "$work" "$target" || { echo "$label: 写入失败"; rm -f "$work"; return 1; }
+
+  if [ "$mode" = "merge" ]; then
+    echo "$label: 合并完成（新增 $added 条，原有规则保留）"
+  else
+    echo "$label: 已整份替换（原有规则已丢弃，可从备份恢复）"
+  fi
+
   after=$(grep -v '^#' "$target" 2>/dev/null | grep -c .)
   echo "$label: 现有 $( [ -z "$before" ] && echo 0 || echo "$before" ) -> $after 条有效规则"
 }
