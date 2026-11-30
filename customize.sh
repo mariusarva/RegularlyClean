@@ -6,7 +6,12 @@
 
 SKIPUNZIP=0
 
-ui_print "- RegularlyClean 定时清理 7.2.1"
+# 版本号从 module.prop 读，不写死。
+# 原来硬编码 7.2.1（上游版本），装上 1.1 的包也打印 7.2.1，
+# 让人误以为装错了版本。
+_VER=$(grep -E '^version=' "$MODPATH/module.prop" 2>/dev/null | cut -d= -f2)
+[ -z "$_VER" ] && _VER="未知"
+ui_print "- RegularlyClean 定时清理 $_VER"
 ui_print "- 作者: 焕晨HChen | 修改 Mari0us"
 
 DATA=/data/media/0/Android/RegularlyClean
