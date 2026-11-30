@@ -1,2 +1,5 @@
 *.zip
 *.log
+.push.py
+.tag.py
+.push_files.py

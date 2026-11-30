@@ -84,6 +84,53 @@ KernelSU / APatch / Magisk 通用的 Android 定时清理模块。
 
 ---
 
+## 在线拉取规则
+
+WebUI 的「黑名单」页和「白名单」页各有一个 **在线拉取** 按钮，从本仓库 `rules/` 目录下载名单。
+
+也可以命令行：
+
+```sh
+sh /data/adb/modules/RegularlyClean/remote_rules.sh black|white|all
+```
+
+### 流程
+
+```
+下载 → 校验 → 备份 → 写入
+```
+
+**下载失败或校验不通过时，现有文件不会改动。** 校验项：
+
+- 内容非空
+- 有效规则行数 ≥ `rules_min_lines`（默认 5）
+- 不含 HTML（地址失效时常见返回网页）
+- 黑名单每条过一遍危险路径检查，含危险路径整份拒绝
+
+覆盖前自动备份到 `backup/pre-rules-时间戳.tar.gz`，可在「备份」页恢复。
+白名单无论 `replace` 还是 `merge`，最终都强制补上模块自保条目。
+
+### 配置（config.ini）
+
+```ini
+rules_online=y
+rules_url_black=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt
+rules_url_white=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-whitelist.txt
+rules_mode=replace
+rules_min_lines=5
+```
+
+- `rules_mode=replace` 整份替换；`merge` 合并到现有名单，已存在的行跳过
+- 把 `rules_online` 设为 `n` 可整体关闭该功能
+- 想换成自己的规则集，改两个 URL 即可（GitHub raw、Gitee raw、任意静态地址都行）
+
+### 提供的规则集
+
+| 文件 | 有效条目 | 说明 |
+|---|---|---|
+| `rules/mariusarva-blacklist.txt` | 128 | 只清 cache / code_cache / 各类日志目录，不碰 files / databases / shared_prefs |
+| `rules/mariusarva-whitelist.txt` | 55 | 个人数据目录 + OTA 关键目录 |
+
 ## 在线更新
 
 `module.prop` 里的 `updateJson` 指向本仓库，KernelSU / Magisk 检测到新版本会提示更新。
