@@ -1,0 +1,5 @@
+# ============================================================
+# RegularlyClean · com.tencent.mm · 白名单
+# 来源: mariusarva · 机型 pudding
+# ============================================================
+/data/media/0/Android/data/com.tencent.mm/MicroMsg/
