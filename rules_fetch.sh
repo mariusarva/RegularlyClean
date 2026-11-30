@@ -43,11 +43,28 @@ SELF_DIR="$path/sources"          # 自定义来源（用户自己加的 registr
 eval "$($BB sed -n '/^is_dangerous_path() {/,/^}/p' "$MODDIR/clear.sh")"
 
 # ---------- 配置 ----------
-# 读 rules_registry；为兼容早期配置也接受 rules_index（两个名字同一个东西）。
-# 之前只读 rules_registry，而 config.ini 里写的是 rules_index，
-# 用户改地址完全不生效，一直用硬编码默认值。
+# 只认 rules_registry。
+# 曾经为兼容旧配置回落到 rules_index，但 rules_index 指向的是早期的
+# rules/index.json（1KB 的规则集清单），而本脚本需要 rules/registry.json
+# （上传人×APP 双维度聚合索引）。回落导致拉到错误文件、app 列表为空。
+# 若用户只配了 rules_index，按规则集语义给出提示并改用默认 registry。
 registry_url=$(sed -n 's/^rules_registry=//p' "$config" 2>/dev/null | head -1)
-[ -z "$registry_url" ] && registry_url=$(sed -n 's/^rules_index=//p' "$config" 2>/dev/null | head -1)
+if [ -z "$registry_url" ]; then
+  _legacy=$(sed -n 's/^rules_index=//p' "$config" 2>/dev/null | head -1)
+  case "$_legacy" in
+    *rules/index.json)
+      echo "提示: config.ini 的 rules_index 指向旧的 rules/index.json，" >&2
+      echo "      本脚本使用 rules/registry.json，已改用默认地址。" >&2
+      echo "      如需自定义，请在 config.ini 增加 rules_registry=<registry.json 地址>" >&2
+      ;;
+    '') ;;
+    *)
+      # 用户显式配了别的 registry 地址，尊重它
+      registry_url="$_legacy"
+      ;;
+  esac
+  unset _legacy
+fi
 [ -z "$registry_url" ] && registry_url=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/registry.json
 min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
 case "$min_lines" in ''|*[!0-9]*) min_lines=1 ;; esac
@@ -60,7 +77,27 @@ REG_DIR="${TMPD}/reg"
 TMPD="$MODDIR/data/.fetch.tmp"
 rm -rf "$TMPD" 2>/dev/null
 mkdir -p "$TMPD" 2>/dev/null || { echo "无法创建临时目录"; exit 4; }
-trap 'rm -rf "$TMPD" 2>/dev/null' EXIT INT TERM HUP
+trap 'rm -rf "$TMPD" 2>/dev/null; kill -9 ${WATCHDOG:-} 2>/dev/null' EXIT INT TERM HUP
+
+# 全局看门狗：单次操作最多 180 秒。
+# 拉取要走网络，某个请求卡在 pipe_read 会让脚本永久挂住，
+# 前端就表现为「卡死」。
+# 2026-11-30 修（真因）：原来这个子 shell 直接继承脚本的 stdout，
+# 而前端 ksu.exec / shell 管道是靠「读到 EOF」判定命令结束的。
+# 脚本主体早就跑完了，可看门狗子 shell 里的 `sleep 180` 还攥着那个管道，
+# 于是调用方一直等到 180 秒后才收到 EOF —— 表现为「拉取卡死」。
+# 实测：`sh rules_fetch.sh sources | cat` 12 秒超时无返回，
+#       改成 `>文件` 则 0.07 秒正常结束；设备上堆了 6 个孤儿 sleep 180。
+# 修法：看门狗子 shell 一律把 fd 重定向到 /dev/null，不再持有调用方管道；
+#       超时自杀前先确认自己的临时目录还在（防 PID 复用误杀）。
+(
+  exec >/dev/null 2>&1 </dev/null
+  sleep 180
+  if [ -d "$TMPD" ]; then
+    kill -9 $$ 2>/dev/null
+  fi
+) &
+WATCHDOG=$!
 
 fetch_url() {
   local url="$1" out="$2" code
@@ -566,8 +603,15 @@ do_pull() {
   [ -f "$TMPD/raw.white" ] && sort -u "$TMPD/raw.white" >"$mw"
 
   local tb tw
-  tb=$(grep -c . "$mb" 2>/dev/null || echo 0)
-  tw=$(grep -c . "$mw" 2>/dev/null || echo 0)
+  # 2026-11-30 修：原来写的是
+  #   tb=$(grep -c . "$mb" 2>/dev/null || echo 0)
+  # grep -c 在空文件上会输出 0 但退出码为 1，于是 || echo 0 再追加一个 0，
+  # 变量变成 "0\n0"，日志里就成了「黑 10 / 白 0 换行 0」这种断行。
+  # 改用显式判空，不再依赖退出码。
+  if [ -s "$mb" ]; then tb=$(grep -c . "$mb" 2>/dev/null); else tb=0; fi
+  if [ -s "$mw" ]; then tw=$(grep -c . "$mw" 2>/dev/null); else tw=0; fi
+  case "$tb" in ''|*[!0-9]*) tb=0 ;; esac
+  case "$tw" in ''|*[!0-9]*) tw=0 ;; esac
   echo
   echo "去重后: 黑 $tb 条 / 白 $tw 条"
   if [ "$tb" = "0" ] && [ "$tw" = "0" ]; then

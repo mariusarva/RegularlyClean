@@ -124,8 +124,13 @@ rules_mode=replace
 # 远程规则最少有效行数，低于该值视为下载异常，拒绝写入
 rules_min_lines=5
 
-# 规则集索引地址（决定「规则集」页能列出哪些可选规则集）
-rules_index=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/index.json
+# 规则集聚合索引地址（rules/registry.json，上传人 × APP 双维度）
+# 注意：不是 rules/index.json。旧清单只有 1KB 规则集列表，
+# 本版脚本需要 registry.json，指错会导致 APP 列表为空。
+rules_registry=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/registry.json
+
+# 上传入口开关（y = WebUI 显示上传按钮；n = 只保留在线拉取）
+upload_enabled=n
 
 # ---------- 规则上传（导出到 GitHub Gist） ----------
 # GitHub Personal Access Token，勾选 gist 权限。留空走匿名 gist。

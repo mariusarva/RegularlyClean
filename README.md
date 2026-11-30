@@ -91,7 +91,16 @@ WebUI 的「黑名单」页和「白名单」页各有一个 **在线拉取** �
 也可以命令行：
 
 ```sh
-sh /data/adb/modules/RegularlyClean/remote_rules.sh black|white|all
+# 列出可选的规则集（按规则集 / APP / 上传人三种维度）
+sh /data/adb/modules/RegularlyClean/rules_fetch.sh list --by=author
+sh /data/adb/modules/RegularlyClean/rules_fetch.sh list --by=app
+
+# 预览某个目标
+sh /data/adb/modules/RegularlyClean/rules_fetch.sh show app:com.tencent.mm
+sh /data/adb/modules/RegularlyClean/rules_fetch.sh show author:mariusarva
+
+# 导入（--mode=merge 合并 / replace 覆盖；--type=black|white|all）
+sh /data/adb/modules/RegularlyClean/rules_fetch.sh pull author:mariusarva --mode=merge --type=all
 ```
 
 ### 流程

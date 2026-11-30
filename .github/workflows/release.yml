@@ -31,12 +31,13 @@ jobs:
           zip -r "${{ steps.ver.outputs.zip }}" \
             module.prop clear.sh autogen.sh preview.sh init.sh service.sh \
             state.sh action.sh logrotate.sh utils.sh uninstall.sh customize.sh \
-            remote_rules.sh RegularlyClean webroot scheduled_tasks \
+            rules_fetch.sh rules_upload.sh RegularlyClean webroot scheduled_tasks rules \
             -x '.*' -x '.github/*'
           echo "--- 包内条目 ---"
           unzip -l "${{ steps.ver.outputs.zip }}"
-          # 打包清单是固定枚举，新增脚本忘加就会漏进包里（remote_rules.sh 就漏过一次）
-          for f in remote_rules.sh clear.sh utils.sh customize.sh RegularlyClean; do
+          # 打包清单是固定枚举，新增脚本忘加就会漏进包里（remote_rules.sh 漏过一次，
+          # 后来删掉 remote_rules.sh 后清单又没跟着改，导致规则脚本整组缺失）。
+          for f in rules_fetch.sh rules_upload.sh clear.sh utils.sh customize.sh RegularlyClean; do
             unzip -l "${{ steps.ver.outputs.zip }}" "$f" >/dev/null 2>&1 \
               || { echo "::error::包内缺少 $f"; exit 1; }
           done

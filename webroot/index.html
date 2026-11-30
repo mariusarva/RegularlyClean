@@ -515,7 +515,7 @@
       <p class="hint" id="modeHint">尚未选择导入方式 —— 点上面两个按钮之一后再导入</p>
     </div>
 
-    <div class="card">
+    <div class="card" id="upCard" hidden>
       <h3><span class="bar"></span>上传我的规则</h3>
       <p class="hint" style="margin-top:0">
         把当前黑名单 / 白名单导出到 GitHub Gist，便于分享给别人。<br>
@@ -824,7 +824,18 @@
         document.getElementById("pid").style.color = state.disabled === "1" ? "var(--warn)" : "var(--dim)";
       }
       fillPlan(state);
+      applyUploadVisibility(state);
     });
+  }
+
+  /* 上传入口显隐。
+     2026-11-30：上传链路已修好（看门狗管道占用 + wsh 双重包装两个真因），
+     但按主人要求默认关闭，WebUI 只保留拉取。
+     开关在 config.ini：upload_enabled=y 才显示上传卡片。 */
+  function applyUploadVisibility(s){
+    var on = (s && s.upload_enabled === "1");
+    var card = document.getElementById("upCard");
+    if(card) card.hidden = !on;
   }
 
   /* ---------------- 计划页 ---------------- */
@@ -1198,13 +1209,17 @@
     var w = document.getElementById("progWrap");
     if(w) w.hidden = true;
   }
-  /* 把输出里的 PROGRESS 行抽出来更新进度条，其余行保留 */
+  /* 把输出里的 PROGRESS 行抽出来更新进度条，其余行保留。
+     注意：正则里的 \d 和 split 的换行符必须写成字符类/fromCharCode，
+     直接写会被工具的转义层吃掉，导致永远匹配不到（原来就是这个 bug）。 */
+  var NLCH = String.fromCharCode(10);
   function progParse(out){
-    var lines = String(out || "").split("\n");
+    var lines = String(out || "").split(NLCH);
     var keep = [];
     var last = 0, lastLabel = "";
+    var re = new RegExp("^PROGRESS:([0-9]+):(.*)$");
     for(var i = 0; i < lines.length; i++){
-      var m = /^PROGRESS:(\d+):(.*)$/.exec(lines[i]);
+      var m = re.exec(lines[i]);
       if(m){
         last = parseInt(m[1], 10) || 0;
         lastLabel = m[2] || "";
@@ -1213,7 +1228,7 @@
         keep.push(lines[i]);
       }
     }
-    return { text: keep.join("\n"), pct: last, label: lastLabel };
+    return { text: keep.join(NLCH), pct: last, label: lastLabel };
   }
 
 
@@ -1465,20 +1480,81 @@
   });
 
   /* 上传 */
-  function doUploadArgs(args, label){
-    var NL = String.fromCharCode(10);
-    var msg = "将把" + label + "上传到 GitHub。" + NL + NL + "需要先在 config.ini 配置 upload_token。" + NL + "GitHub 已不支持匿名创建 Gist，没有 token 无法上传。" + NL + NL + "确定继续？";
+  /* 上传：后台执行 + 轮询进度。
+     全量 42 个 APP 要 100 秒，同步等 ksu.exec 返回必然超时，
+     页面看起来就是「卡死」。改为：
+       1) 先用 nohup 方式把上传丢到后台（立即返回）
+       2) 前端每 900ms 读进度文件
+       3) 进度到 100 或进程消失时收尾
+  */
+  var UPLOADING = false;
+  var NLCH2 = String.fromCharCode(10);
+
+  function doUploadArgs(args, label, btn){
+    var NL = NLCH2;
+    if(UPLOADING){ toast("已有上传在进行，请等待", true); return; }
+    var msg = "将把" + label + "上传到 GitHub。" + NL + NL
+            + "全量上传约需 1-2 分钟，后台执行，可看进度条。" + NL
+            + "期间请勿重复点击。" + NL + NL
+            + "确定继续？";
     if(!confirm(msg)) return;
-    ruleOut("上传中…");
-    wsh("rules-upload " + args).then(function(r){
-      ruleOut((r.stdout || "") + (r.stderr ? "\n" + r.stderr : ""), r.errno !== 0);
-      toast(r.errno === 0 ? label + "已上传" : "上传失败", r.errno !== 0);
+
+    UPLOADING = true;
+    if(btn){ btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = "上传中…"; }
+    ruleOut("上传已提交，正在后台执行…");
+    var pw = document.getElementById("progWrap");
+    if(pw) pw.hidden = false;
+    progSet(1, "启动中…");
+
+    // 后台启动：命令末尾加 & 让 shell 立即返回
+    // 2026-11-30 修（真因）：原来写的是 wsh(bgCmd)，而 wsh 的定义是
+    //   function wsh(args){ return ex("sh " + W + " " + args); }
+    // 于是实际执行变成：
+    //   sh webui.sh nohup sh webui.sh rules-upload push --all >/data/local/tmp/.rc_upload.out 2>&1 &
+    // webui.sh 拿到的 $1 是 "nohup"，落进 *) 分支打印 usage 后 exit 1，
+    // 上传脚本从头到尾没被启动过；.upload.progress 永远不存在，
+    // 前端轮询 8 次（约 7 秒）读空就判失败 —— 用户看到的就是「点上传卡死」。
+    // 实测证据：/data/local/tmp/.rc_upload.out 内容只有一行 usage。
+    // 后台命令必须直接交给 ex()，不能再经 wsh 包装；用 setsid 脱离进程组，
+    // 避免 ksu.exec 回收进程组时把上传一起带走。
+    var bgCmd = "setsid sh " + W + " rules-upload " + args + " >/data/local/tmp/.rc_upload.out 2>&1 &";
+    ex(bgCmd).then(function(){
+      var lastPct = 1;
+      var idle = 0;
+      var timer = setInterval(function(){
+        wsh("get uploadprogress").then(function(pr){
+          var t = (pr.stdout || "").trim();
+          var mm = new RegExp("^PROGRESS:([0-9]+):(.*)$").exec(t);
+          if(mm){
+            var pct = parseInt(mm[1], 10) || 0;
+            if(pct >= lastPct){ lastPct = pct; progSet(pct, mm[2] || "上传中"); idle = 0; }
+            if(pct >= 100){ finishUpload(true); return; }
+          } else {
+            idle++;
+            // 连续 8 次（约 7 秒）读不到进度，认为进程已结束
+            if(idle >= 8){ finishUpload(lastPct >= 100); return; }
+          }
+        });
+      }, 900);
+
+      function finishUpload(ok){
+        clearInterval(timer);
+        wsh("get uploadresult").then(function(rr){
+          var out = (rr.stdout || "") + (rr.stderr ? NLCH2 + rr.stderr : "");
+          ruleOut(out || "（无输出）", !ok);
+        });
+        progSet(100, "完成");
+        setTimeout(function(){ progHide(); }, 1500);
+        toast(ok ? (label + "已上传") : "上传结束，请查看输出", !ok);
+        UPLOADING = false;
+        if(btn){ btn.disabled = false; if(btn.dataset.t) btn.textContent = btn.dataset.t; }
+      }
     });
   }
   var _ua = document.getElementById("btnUpAll");
-  if(_ua) _ua.addEventListener("click", function(){ doUploadArgs("push --all", "整份规则"); });
+  if(_ua) _ua.addEventListener("click", function(){ doUploadArgs("push --all", "整份规则", this); });
   var _ub2 = document.getElementById("btnUpByApp");
-  if(_ub2) _ub2.addEventListener("click", function(){ doUploadArgs("push --by=app", "按 APP 分组的规则"); });
+  if(_ub2) _ub2.addEventListener("click", function(){ doUploadArgs("push --by=app", "按 APP 分组的规则", this); });
   var _us = document.getElementById("btnUpScan");
   if(_us) _us.addEventListener("click", function(){
     ruleOut("扫描中…");

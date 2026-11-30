@@ -1,3 +1,55 @@
+## v1.1
+
+在线拉取与上传链路的收尾修复版。两个「点了没反应」的真因都在这一版里。
+
+### 修复
+
+1. **在线拉取卡死（真因：看门狗攥着输出管道）**
+   `rules_fetch.sh` / `rules_upload.sh` 里的看门狗子 shell 直接继承了脚本的 stdout，
+   而前端 `ksu.exec` 是靠读到 EOF 判定命令结束的。
+   脚本主体早跑完了，`sleep 180` 还攥着那个管道，调用方一直等到超时才收到 EOF。
+   实测：`sh rules_fetch.sh sources | cat` 12 秒超时 rc=124；
+   改成 `> 文件` 则 0.07 秒正常返回；设备上堆了 7 个孤儿 `sleep 180`。
+   修法：子 shell 加 `exec >/dev/null 2>&1 </dev/null`，超时判据改为「临时目录仍在才自杀」，防 PID 复用误杀。
+
+2. **点上传卡死（真因：前端二次包装）**
+   原代码 `wsh(bgCmd)`，而 `wsh` 定义是 `ex("sh " + W + " " + args)`，实际执行成
+   `sh webui.sh nohup sh webui.sh rules-upload push --all`。
+   `webui.sh` 拿到的 `$1` 是 `nohup`，落进 `*)` 分支打印 usage 后 exit 1，上传脚本从未启动。
+   现场证据：`/data/local/tmp/.rc_upload.out` 内容只有一行 usage。
+   修法：后台命令直接交 `ex()`，`nohup` 换 `setsid` 脱离进程组。
+
+3. **日志断行「白 0 换行 0」**
+   `tb=$(grep -c . "$f" || echo 0)`：空文件时 `grep -c` 输出 0 且退出码 1，`||` 再追加一个 0，
+   变量变成 `"0\n0"`。改为先 `[ -s ]` 判空。
+
+4. **release.yml 打包清单漏文件**
+   清单里还写着早已删除的 `remote_rules.sh`，同时漏了 `rules_fetch.sh`、`rules_upload.sh`、`rules/`。
+   照原清单打包会缺整组规则脚本。已改正并加校验。
+
+5. **默认配置指错索引**
+   `customize.sh` 生成 `rules_index` 指向旧 `rules/index.json`（1KB 清单），
+   而脚本需要 `rules/registry.json`。已改为 `rules_registry`。
+
+### 变更
+
+- 新增 `upload_enabled` 开关（默认 `n`）。上传代码保留，WebUI 只显示拉取；
+  改成 `y` 即恢复上传按钮与命令行上传。
+- `prune_backups` 接入 pre-fetch / pre-restore，每类保留 5 份。
+
+### 实测
+
+| 命令 | 修前 | 修后 |
+|---|---|---|
+| `sources` | 12s 超时 | 0.10s |
+| `list --by=author` | 超时 | 0.30s（缓存）/ 2.03s（`--refresh`） |
+| `list --by=app --json` | 超时 | 正常 |
+| `show app:com.tencent.mm` | — | 3.56s，7 条 |
+| `pull author:mariusarva` | — | 2.18s |
+| `pull app:com.tencent.mm --type=all` | — | 5.68s |
+
+---
+
 ## v1.0
 
 首个公开发布版。基于上游焕晨HChen/RegularlyClean，修掉若干会让功能静默失效的逻辑，并补全运行时保护。

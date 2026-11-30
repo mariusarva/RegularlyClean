@@ -93,7 +93,19 @@ rules-import)
   ;;
 rules-upload)
   shift 2>/dev/null
-  sh "$MODDIR/rules_upload.sh" "$@" 2>&1
+  # 上传开关。2026-11-30：上传链路两个真因已修（看门狗管道占用、
+  # wsh 双重包装），但按主人要求默认关闭，WebUI 只保留拉取。
+  # config.ini 里 upload_enabled=y 才放行。
+  _ue=$(sed -n 's/^upload_enabled=//p' "$DATA/config.ini" 2>/dev/null | head -1)
+  case "$_ue" in
+    y|Y) unset _ue; sh "$MODDIR/rules_upload.sh" "$@" 2>&1 ;;
+    *)
+      unset _ue
+      echo "上传功能已关闭（config.ini 的 upload_enabled=n）。"
+      echo "当前只保留在线拉取。需要开启上传：把 upload_enabled 改成 y。"
+      exit 3
+      ;;
+  esac
   ;;
 rules-sources)
   sh "$MODDIR/rules_fetch.sh" sources 2>&1
@@ -191,6 +203,12 @@ status)
   kv bigfile_mb "$CFG_BIGMB"
   kv clear_mod  "$CFG_CLRMOD"
   kv clear_only_once "$CFG_ONCE"
+  # 上传入口开关。2026-11-30：上传链路已修（管道占用 + wsh 双重包装），
+  # 但为稳妥默认关闭，WebUI 只保留拉取。要恢复上传把 config.ini 的
+  # upload_enabled 改成 y。
+  _ue=$(sed -n 's/^upload_enabled=//p' "$DATA/config.ini" 2>/dev/null | head -1)
+  case "$_ue" in y|Y) kv upload_enabled 1 ;; *) kv upload_enabled 0 ;; esac
+  unset _ue
   ;;
 
 get)
@@ -198,6 +216,10 @@ get)
     black|white|config) cat "$(fpath "$2")" 2>/dev/null ;;
     auto) cat "$DATA/auto_blacklist.txt" 2>/dev/null ;;
     log) $BB tail -n "${3:-300}" "$DATA/log.txt" 2>/dev/null ;;
+    # 上传进度：后端写 $MODDIR/data/.upload.progress，前端轮询读
+    uploadprogress) cat "$MODDIR/data/.upload.progress" 2>/dev/null ;;
+    # 上传结果：后台任务把输出重定向到这里
+    uploadresult) cat /data/local/tmp/.rc_upload.out 2>/dev/null ;;
     clearlist) sed -n '/^clear="/,/^"/p' "$DATA/config.ini" 2>/dev/null | sed '1d;$d' ;;
     *) echo "bad target" >&2; exit 2 ;;
   esac
