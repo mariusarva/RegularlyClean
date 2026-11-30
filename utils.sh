@@ -126,3 +126,32 @@ device() {
   logd "代号: $(getprop ro.product.device)"
   logd "安卓: $(getprop ro.build.version.release)"
 }
+
+# 备份保留策略（2026-11-30 增加）
+# 问题：每次导入规则、清空规则、恢复前都会自动备份，
+# 反复操作后 backup/ 会无限增长（实测积累过 19 份）。
+# 策略：按前缀分类，每类只保留最近 N 份，更早的删除。
+#   pre-rules / pre-fetch / pre-apps / pre-restore / pre-clear
+# 前缀下的时间戳文件名按字典序即时间序，直接排序取尾部即可。
+prune_backups() {
+  local keep="${1:-5}" dir="${2:-$path/backup}" prefix f list n i
+  [ -d "$dir" ] || return 0
+  [ "$keep" -ge 1 ] 2>/dev/null || keep=5
+
+  for prefix in pre-rules pre-fetch pre-apps pre-restore pre-clear; do
+    # 该前缀下所有文件，按名字（含时间戳）升序 = 从旧到新
+    list=$(ls -1 "$dir" 2>/dev/null | grep -F "$prefix-" | sort)
+    [ -z "$list" ] && continue
+    n=$(printf '%s\n' "$list" | grep -c .)
+    [ "$n" -le "$keep" ] && continue
+    i=0
+    printf '%s\n' "$list" | while IFS= read -r f; do
+      [ -z "$f" ] && continue
+      i=$((i + 1))
+      # 保留最后 keep 份，其余删除
+      if [ "$i" -le $((n - keep)) ]; then
+        rm -f "$dir/$f" 2>/dev/null && logd "[backup] 清理旧备份: $f"
+      fi
+    done
+  done
+}

@@ -15,6 +15,10 @@ STAGE="$MODDIR/webroot/.stage"
 BK="$DATA/backup"
 export PATH=/data/adb/ksu/bin:/system/bin:$PATH
 
+# 引入公共函数（prune_backups 等）。
+# utils.sh 会设置 path/logd 等变量，这里保留本脚本自己的 DATA 定义。
+. "$MODDIR/utils.sh" 2>/dev/null
+
 kv() { printf '%s=%s\n' "$1" "$2"; }
 
 fpath() {
@@ -417,6 +421,7 @@ restore)
   [ -f "$DATA/auto_blacklist.txt" ] && _pr="$_pr auto_blacklist.txt"
   $BB tar -czf "$BK/pre-restore-$(date +%Y%m%d-%H%M%S).tar.gz" -C "$DATA" $_pr 2>/dev/null
   unset _pr
+  prune_backups 5 "$BK"
   for x in blacklist.txt whitelist.txt config.ini; do
     cp -f "$STAGE/restore/$x" "$DATA/.$x.new" && chmod 0666 "$DATA/.$x.new" \
       && mv -f "$DATA/.$x.new" "$DATA/$x" || { echo "写入 $x 失败" >&2; exit 15; }
@@ -435,11 +440,30 @@ restore)
   ;;
 
 delbackup)
-  n=$2
-  safe_name "$n" || { echo "非法文件名" >&2; exit 11; }
-  [ -f "$BK/$n" ] || { echo "备份不存在" >&2; exit 12; }
-  rm -f "$BK/$n"
-  echo ok
+  # 支持一次删多个：文件名用 | 分隔，避免空格/特殊字符被 shell 拆分
+  list="$2"
+  [ -z "$list" ] && { echo "缺少文件名" >&2; exit 11; }
+  n_ok=0
+  n_bad=0
+  IFS='|'
+  for n in $list; do
+    IFS=' '
+    [ -z "$n" ] && continue
+    if ! safe_name "$n"; then
+      echo "跳过（非法文件名）: $n" >&2
+      n_bad=$((n_bad + 1))
+      continue
+    fi
+    if [ ! -f "$BK/$n" ]; then
+      echo "跳过（不存在）: $n" >&2
+      n_bad=$((n_bad + 1))
+      continue
+    fi
+    rm -f "$BK/$n" && n_ok=$((n_ok + 1))
+  done
+  unset IFS
+  echo "已删除 $n_ok 个$( [ "$n_bad" -gt 0 ] && echo "，跳过 $n_bad 个" )"
+  [ "$n_ok" -gt 0 ] && exit 0 || exit 12
   ;;
 
 apply)

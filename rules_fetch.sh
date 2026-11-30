@@ -597,8 +597,12 @@ do_pull() {
   _bk=""
   [ -f "$Black_List" ] && _bk="$_bk blacklist.txt"
   [ -f "$White_List" ] && _bk="$_bk whitelist.txt"
-  [ -n "$_bk" ] && $BB tar -czf "$path/backup/pre-fetch-$ts.tar.gz" -C "$path" $_bk 2>/dev/null \
-    && echo "已备份: pre-fetch-$ts.tar.gz"
+  if [ -n "$_bk" ]; then
+    $BB tar -czf "$path/backup/pre-fetch-$ts.tar.gz" -C "$path" $_bk 2>/dev/null \
+      && echo "已备份: pre-fetch-$ts.tar.gz"
+    # 保留最近 5 份 pre-fetch，避免反复导入堆积
+    prune_backups 5 "$path/backup"
+  fi
 
   apply_one "$mb" "$Black_List" "黑名单"
   apply_one "$mw" "$White_List" "白名单"
