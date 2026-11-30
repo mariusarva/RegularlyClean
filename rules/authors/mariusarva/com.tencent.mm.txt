@@ -1,7 +1,7 @@
 # ============================================================
 # RegularlyClean · com.tencent.mm · 黑名单
 # 来源: mariusarva · 机型 pudding
-# 导出: 2026-11-30 20:43
+# 导出: 2026-11-30 20:46
 # ============================================================
 /data/media/0/Android/data/com.tencent.mm/cache/&*
 /data/user_de/0/com.tencent.mm/code_cache/&*
