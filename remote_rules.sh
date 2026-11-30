@@ -27,10 +27,15 @@ White_List="$path/whitelist.txt"
 # 危险路径判定与 clear.sh 保持一致
 eval "$($BB sed -n '/^is_dangerous_path() {/,/^}/p' "$MODDIR/clear.sh")"
 
+# 用法：
+#   remote_rules.sh list                     列出仓库里可选的规则集
+#   remote_rules.sh black|white|all [setid]  从默认地址或指定规则集下载
+# setid 对应 rules/index.json 里的 id（如 mariusarva / default）
 what="${1:-}"
+setid="${2:-}"
 case "$what" in
-  black|white|all) ;;
-  *) echo "用法: remote_rules.sh black|white|all" >&2; exit 2 ;;
+  list|show|black|white|all) ;;
+  *) echo "用法: remote_rules.sh list|show|black|white|all [规则集id] [black|white]" >&2; exit 2 ;;
 esac
 
 # ---------- 读取配置 ----------
@@ -48,6 +53,9 @@ if [ "$rules_online" != "y" ]; then
   echo "在线规则已关闭（config.ini 里 rules_online=n）"
   exit 3
 fi
+
+rules_index=$(sed -n 's/^rules_index=//p' "$config" 2>/dev/null | head -1)
+[ -z "$rules_index" ] && rules_index=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/index.json
 
 # ---------- 下载 ----------
 fetch() {
@@ -87,6 +95,187 @@ validate() {
   fi
   return 0
 }
+
+# ---------- 规则集索引 ----------
+# index.json 结构：
+#   { "rules": [ { "id":"mariusarva", "name":"...", "device":"pudding",
+#                  "blacklist":"https://...", "whitelist":"https://..." }, ... ] }
+# 这里不依赖 jq：按对象切分后用 sed 取字段，够用且零依赖。
+# 取某个 id 的某个字段
+index_field() {
+  local id="$1" key="$2" f="$3" flat blk
+  # 压掉换行后按 '{' 切块，用字面量 "id": "<id>" 定位对象。
+  # 不按 '}' 切：对象内多行会让同一对象被切成几段，字段取不到。
+  flat=$($BB tr -d '\n\r' <"$f" 2>/dev/null)
+  blk=$(printf '%s' "$flat" | tr '{' '\n' | grep -F "\"id\": \"$id\"" | head -1)
+  [ -z "$blk" ] && return 1
+  printf '%s' "$blk" | sed -n "s/.*\"$key\": \"\([^\"]*\)\".*/\1/p" | head -1
+}
+
+# 取数值字段（不带引号），如 black_count
+index_num() {
+  local id="$1" key="$2" f="$3" flat blk
+  flat=$($BB tr -d '\n\r' <"$f" 2>/dev/null)
+  blk=$(printf '%s' "$flat" | tr '{' '\n' | grep -F "\"id\": \"$id\"" | head -1)
+  [ -z "$blk" ] && return 1
+  printf '%s' "$blk" | sed -n "s/.*\"$key\": \([0-9][0-9]*\).*/\1/p" | head -1
+}
+
+# 统计一个名单文件里的有效规则条数（去掉注释与空行）
+count_rules() {
+  local f="$1" n
+  [ -f "$f" ] || { echo 0; return; }
+  n=$(grep -v '^#' "$f" 2>/dev/null | grep -c .)
+  echo "${n:-0}"
+}
+
+# 列出所有规则集：id / 名称 / 机型 / 黑名单条数 / 白名单条数
+# 条数优先用索引里的 black_count / white_count（避免为列表去下载全部规则）；
+# 索引没写就显示 "?"，用 show 子命令可实测。
+list_sets() {
+  local f="$TMPD/index.json" flat blk id nm dv bc wc
+  echo "=== 拉取规则集索引 ==="
+  echo "地址: $rules_index"
+  if ! fetch "$rules_index" "$f"; then
+    echo "索引拉取失败（网络不可用或地址无法访问）"
+    return 1
+  fi
+  echo
+  printf '%-14s %-28s %-9s %8s %8s\n' "ID" "名称" "机型" "黑名单" "白名单"
+  printf '%s\n' "--------------------------------------------------------------------------"
+  flat=$($BB tr -d '\n\r' <"$f" 2>/dev/null)
+  printf '%s' "$flat" | tr '{' '\n' | while IFS= read -r blk; do
+    case "$blk" in *'"id": "'*) ;; *) continue ;; esac
+    id=$(printf '%s' "$blk" | sed -n 's/.*"id": "\([^"]*\)".*/\1/p' | head -1)
+    nm=$(printf '%s' "$blk" | sed -n 's/.*"name": "\([^"]*\)".*/\1/p' | head -1)
+    dv=$(printf '%s' "$blk" | sed -n 's/.*"device": "\([^"]*\)".*/\1/p' | head -1)
+    bc=$(printf '%s' "$blk" | sed -n 's/.*"black_count": \([0-9][0-9]*\).*/\1/p' | head -1)
+    wc=$(printf '%s' "$blk" | sed -n 's/.*"white_count": \([0-9][0-9]*\).*/\1/p' | head -1)
+    [ -z "$id" ] && continue
+    printf '%-14s %-28s %-9s %8s %8s\n' "$id" "$nm" "${dv:-?}" "${bc:-?}" "${wc:-?}"
+  done
+  printf '%s\n' "--------------------------------------------------------------------------"
+  echo
+  echo "查看某个规则集的规则明细：remote_rules.sh show <id> [black|white]"
+  echo "下载某个规则集：            remote_rules.sh black|white|all <id>"
+  echo "不指定 id 时用 config.ini 里的 rules_url_black / rules_url_white。"
+  return 0
+}
+
+# 预览某个规则集的实际内容
+#   show <id>          同时看黑名单与白名单
+#   show <id> black    只看黑名单
+#   show <id> white    只看白名单
+show_set() {
+  local id="$1" only="$2" f="$TMPD/index.json" b w n
+  echo "=== 拉取规则集索引 ==="
+  if ! fetch "$rules_index" "$f"; then
+    echo "索引拉取失败"
+    return 1
+  fi
+  b=$(index_field "$id" blacklist "$f")
+  w=$(index_field "$id" whitelist "$f")
+  if [ -z "$b" ] && [ -z "$w" ]; then
+    echo "索引里没有 id 为 $id 的规则集"
+    return 8
+  fi
+  echo "规则集: $id（$(index_field "$id" name "$f")）"
+  echo
+
+  for kind in black white; do
+    case "$only" in
+      black) [ "$kind" = "white" ] && continue ;;
+      white) [ "$kind" = "black" ] && continue ;;
+    esac
+    case "$kind" in
+      black) url="$b"; label="黑名单" ;;
+      white) url="$w"; label="白名单" ;;
+    esac
+    [ -z "$url" ] && continue
+
+    echo "---- $label ----"
+    echo "地址: $url"
+    if ! fetch "$url" "$TMPD/preview-$kind.txt"; then
+      echo "下载失败"
+      echo
+      continue
+    fi
+    n=$(count_rules "$TMPD/preview-$kind.txt")
+    echo "有效规则: $n 条（文件 $(wc -c <"$TMPD/preview-$kind.txt" | tr -dc 0-9) 字节）"
+    echo
+    # 按前缀归类，便于扫一眼就知道清了哪些范围
+    echo "分类统计："
+    grep -v '^#' "$TMPD/preview-$kind.txt" 2>/dev/null | grep . | \
+      sed -e 's|^/data/data/|app:/data/data/|' \
+          -e 's|^/data/user/0/|app:/data/user/0/|' \
+          -e 's|^/data/user_de/0/|app:/data/user_de/0/|' \
+          -e 's|^/data/media/0/Android/data/|sdcard:Android/data/|' \
+          -e 's|^/storage/emulated/0/Android/data/|sdcard:Android/data/|' \
+          -e 's|^/data/media/0/|sdcard:|' \
+          -e 's|^/storage/emulated/0/|sdcard:|' \
+          -e 's|^/sdcard/|sdcard:|' \
+          -e 's|^/data/|sys:/data/|' \
+          -e 's|^\([a-z]*:[^/]*\).*|\1|' | sort | uniq -c | sort -rn | head -12
+    echo
+    echo "全部规则："
+    grep -v '^#' "$TMPD/preview-$kind.txt" 2>/dev/null | grep . | sed 's/^/  /'
+    echo
+  done
+  return 0
+}
+
+if [ "$what" = "list" ]; then
+  TMPD="$MODDIR/data/.rules.tmp"
+  rm -rf "$TMPD" 2>/dev/null
+  mkdir -p "$TMPD" 2>/dev/null || { echo "无法创建临时目录"; exit 4; }
+  list_sets
+  _rc=$?
+  rm -rf "$TMPD" 2>/dev/null
+  exit $_rc
+fi
+
+if [ "$what" = "show" ]; then
+  if [ -z "$setid" ]; then
+    echo "用法: remote_rules.sh show <规则集id> [black|white]"
+    echo "先用 remote_rules.sh list 查看可选 id"
+    exit 2
+  fi
+  only="${3:-}"
+  case "$only" in ''|black|white) ;; *) echo "第三个参数只能是 black 或 white" >&2; exit 2 ;; esac
+  TMPD="$MODDIR/data/.rules.tmp"
+  rm -rf "$TMPD" 2>/dev/null
+  mkdir -p "$TMPD" 2>/dev/null || { echo "无法创建临时目录"; exit 4; }
+  show_set "$setid" "$only"
+  _rc=$?
+  rm -rf "$TMPD" 2>/dev/null
+  exit $_rc
+fi
+
+# 指定了规则集 id：从索引里取该 set 的两个地址
+if [ -n "$setid" ]; then
+  TMPD="$MODDIR/data/.rules.tmp"
+  rm -rf "$TMPD" 2>/dev/null
+  mkdir -p "$TMPD" 2>/dev/null || { echo "无法创建临时目录"; exit 4; }
+  idxf="$TMPD/index.json"
+  echo "=== 拉取规则集索引 ==="
+  echo "地址: $rules_index"
+  if ! fetch "$rules_index" "$idxf"; then
+    rm -rf "$TMPD"
+    echo "索引拉取失败，无法定位规则集 $setid"
+    exit 7
+  fi
+  b=$(index_field "$setid" blacklist "$idxf")
+  w=$(index_field "$setid" whitelist "$idxf")
+  nm=$(index_field "$setid" name "$idxf")
+  rm -rf "$TMPD" 2>/dev/null
+  if [ -z "$b" ] && [ -z "$w" ]; then
+    echo "索引里没有 id 为 $setid 的规则集"
+    exit 8
+  fi
+  echo "已选定: $setid${nm:+（$nm）}"
+  [ -n "$b" ] && rules_url_black="$b"
+  [ -n "$w" ] && rules_url_white="$w"
+fi
 
 # ---------- 合并 ----------
 # merge：把新规则追加到现有文件，跳过已存在的整行与重复

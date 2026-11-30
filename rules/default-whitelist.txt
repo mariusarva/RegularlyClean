@@ -1,0 +1,27 @@
+# ============================================================
+# RegularlyClean · 白名单（默认 · 通用）
+# 模块自保 + 个人数据目录 + OTA 关键目录
+# ============================================================
+# ============================================================
+# RegularlyClean 白名单
+# 这里列出的路径永不被清理，整棵子树保护
+# 白名单只保护它写到的层级：写 /a/b 时，黑名单里更具体的 /a/b/c 仍会被删
+# ============================================================
+# 模块自保（勿删）：数据区被清会导致配置、备份、日志全丢
+/data/media/0/Android/RegularlyClean/
+/storage/emulated/0/Android/RegularlyClean/
+/data/adb/modules/RegularlyClean/
+
+# 个人数据目录（默认不清理）
+/data/media/0/Download
+/data/media/0/DCIM
+/data/media/0/Pictures
+/data/media/0/Movies
+/data/media/0/Music
+/data/media/0/Documents
+/data/media/0/MT2
+
+# OTA / recovery 关键目录
+/data/cache/backup
+/data/cache/backup_stage
+/data/cache/recovery

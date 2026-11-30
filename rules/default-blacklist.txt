@@ -1,0 +1,40 @@
+# ============================================================
+# RegularlyClean · 黑名单（默认 · 通用）
+# 适用：任意机型首次使用
+# 只清理 cache / code_cache / 系统日志
+# 不碰 files / databases / shared_prefs，也不碰个人文件目录
+# ============================================================
+# ============================================================
+# RegularlyClean 黑名单（默认规则）
+# 语法：
+#   /path/to/dir/&*   清空该目录下的全部子项
+#   /path/to/dir      删除整个目录
+#   行内 * 匹配任意名称，只能出现在末尾
+#   以 # 开头为注释
+# 下面只碰 cache / code_cache / 系统日志，
+# 不碰 files / databases / shared_prefs，也不碰个人文件目录
+# ============================================================
+
+# ---------- 应用缓存与编译缓存（全应用通配） ----------
+/data/data/*/cache/&*
+/data/data/*/code_cache/&*
+/data/user/0/*/cache/&*
+/data/user/0/*/code_cache/&*
+/data/user_de/0/*/cache/&*
+/data/user_de/0/*/code_cache/&*
+
+# ---------- 外部存储应用缓存 ----------
+/storage/emulated/0/Android/data/*/cache/&*
+/storage/emulated/0/Android/data/*/code_cache/&*
+
+# ---------- 系统日志与崩溃报告 ----------
+/data/log/&*
+/data/system/dropbox/&*
+/data/cache/&*
+
+# 说明：
+#   QQ 表情缓存、Eta 运行时目录、风控指纹目录（app_turingdfp）
+#   在 clear.sh 内是硬编码保护，上面这些通配规则清不到它们。
+#   /data/cache/backup、backup_stage、recovery 在默认白名单里，
+#   也不会被 /data/cache/&* 清掉。
+# 想更激进就把 cache 换成 files，但那是应用数据，自己判断。

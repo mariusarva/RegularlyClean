@@ -1,0 +1,25 @@
+{
+  "updated": "2026-11-30",
+  "rules": [
+    {
+      "id": "mariusarva",
+      "name": "Mari0us（Xiaomi pudding）",
+      "desc": "小米 25113PN0EC / HyperOS 实机配置。黑名单只碰 cache、code_cache 与日志目录；白名单含个人数据目录与 OTA 关键目录。",
+      "device": "pudding",
+      "blacklist": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt",
+      "whitelist": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-whitelist.txt",
+      "black_count": 128,
+      "white_count": 55
+    },
+    {
+      "id": "default",
+      "name": "默认（通用）",
+      "desc": "只清理 cache / code_cache / 系统日志，不区分机型，适合任意设备首次使用。",
+      "device": "any",
+      "blacklist": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/default-blacklist.txt",
+      "whitelist": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/default-whitelist.txt",
+      "black_count": 11,
+      "white_count": 13
+    }
+  ]
+}
