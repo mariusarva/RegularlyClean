@@ -67,6 +67,30 @@ cval() {
 
 case "$1" in
 
+# 在线拉取黑名单 / 白名单（2026-11-30 新增）
+# 用法：webui.sh rules-update <black|white|all>
+# 实际逻辑在 remote_rules.sh：先下载校验，通过才备份并写入，失败不动本地
+# 规则集相关动作（2026-11-30）
+#   rules-list                                            列出可选规则集（含条数）
+#   rules-show <id>                                       预览明细
+#   rules-import <black|white|all> <id> [merge|replace]   导入
+#   rules-upload <black|white|all>                        上传到 Gist
+rules-list)
+  sh "$MODDIR/remote_rules.sh" list 2>&1
+  ;;
+rules-show)
+  sh "$MODDIR/remote_rules.sh" show "${2:-}" 2>&1
+  ;;
+rules-import)
+  sh "$MODDIR/remote_rules.sh" "${2:-all}" "${3:-}" "${4:-}" 2>&1
+  ;;
+rules-upload)
+  sh "$MODDIR/upload_rules.sh" "${2:-all}" 2>&1
+  ;;
+rules-update)
+  sh "$MODDIR/remote_rules.sh" "${2:-all}" 2>&1
+  ;;
+
 status)
   # 性能优化（2026-11-30）：原来每个键都要起一次 sed 读 config.ini，
   # 加上 module.prop、pause、log 等，单次 status 要起 30 个左右进程，

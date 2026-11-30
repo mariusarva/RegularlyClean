@@ -123,6 +123,17 @@ rules_mode=replace
 
 # 远程规则最少有效行数，低于该值视为下载异常，拒绝写入
 rules_min_lines=5
+
+# 规则集索引地址（决定「规则集」页能列出哪些可选规则集）
+rules_index=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/index.json
+
+# ---------- 规则上传（导出到 GitHub Gist） ----------
+# GitHub Personal Access Token，勾选 gist 权限。留空走匿名 gist。
+upload_token=
+# 上传可见性：y = 公开，n = 私有
+upload_public=y
+# 上传者标识，留空则自动取 GitHub 用户名（需要 upload_token）
+upload_name=
 RC_DEFAULT_CFG
 fi
 

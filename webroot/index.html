@@ -205,6 +205,13 @@
   button.mini:active{transform:scale(.96)}
   button.mini.danger{color:var(--danger); border-color:color-mix(in srgb, var(--danger) 35%, transparent); background:color-mix(in srgb, var(--danger) 10%, transparent)}
   button.mini.go{border-color:var(--ind-bd); background:var(--ind-bg); color:var(--txt)}
+  /* 规则集卡片 */
+  .ruleset{
+    border:1px solid var(--line); border-radius:var(--r-md);
+    background:var(--card2); padding:10px 12px; margin-top:8px;
+  }
+  .rsname{font-weight:650; font-size:13px; color:var(--txt); word-break:break-all}
+  .out.bad{color:var(--danger)}
 </style>
 </head>
 <body>
@@ -225,6 +232,7 @@
   <button data-p="1">计划</button>
   <button data-p="2">黑名单</button>
   <button data-p="3">白名单</button>
+  <button data-p="6">规则集</button>
   <button data-p="4">备份</button>
   <button data-p="5">日志</button>
 </nav>
@@ -275,9 +283,6 @@
       <div class="btns" style="margin-top:10px">
         <button class="btn ghost" id="btnClearAuto">清空自动规则</button>
         <button class="btn ghost" id="btnClearAll">清空全部规则</button>
-      </div>
-      <div class="btns" style="margin-top:10px">
-        <button class="btn ghost" id="btnPullBlack">在线拉取黑名单</button>
       </div>
       <pre class="out" id="toolOut" hidden></pre>
       <div id="progWrap" hidden style="margin-top:10px">
@@ -415,7 +420,6 @@
         <button class="btn primary" id="btnSaveWhite">保存</button>
         <button class="btn ghost" id="btnUndoWhite">撤销修改</button>
         <button class="btn ghost" id="btnClearWhite">清空白名单</button>
-        <button class="btn ghost" id="btnPullWhite">在线拉取白名单</button>
       </div>
       <p class="hint">白名单优先级高于黑名单，支持通配符。误删过东西就先把上级目录写进来。</p>
     </div>
@@ -442,6 +446,57 @@
     </div>
   </section>
 
+  <!-- ============ 6 规则集 ============ -->
+  <section class="page" id="p6">
+    <div class="card">
+      <h3><span class="bar"></span>在线规则集</h3>
+      <p class="hint" style="margin-top:0">
+        从仓库拉取现成的黑名单 / 白名单。<b>下载 → 校验 → 备份 → 写入</b>，
+        校验不通过时现有文件不会被改动。
+      </p>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn ghost" id="btnRuleList">获取列表</button>
+      </div>
+      <div id="ruleSets" style="margin-top:12px"><div class="hint">点「获取列表」查看可用规则集</div></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>导入方式</h3>
+      <p class="hint" style="margin-top:0">
+        <b>合并</b>：远程规则追加到本地，已存在的行跳过，你原有的规则全部保留。<br>
+        <b>覆盖</b>：用远程规则整份替换本地文件，原有规则会丢失（自动备份到 backup/）。
+      </p>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn ghost" id="btnModeMerge">合并导入</button>
+        <button class="btn ghost" id="btnModeReplace">覆盖导入</button>
+      </div>
+      <p class="hint" id="modeHint">当前默认：读取 config.ini 的 rules_mode</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>上传我的规则</h3>
+      <p class="hint" style="margin-top:0">
+        把当前黑名单 / 白名单导出到 GitHub Gist，便于分享给别人。<br>
+        文件名格式：<b>&lt;用户名&gt;-&lt;机型代号&gt;-&lt;blacklist|whitelist&gt;.txt</b><br>
+        需要在 config.ini 里配置 <b>upload_token</b>（GitHub Token，勾 gist 权限）；不配则走匿名。
+      </p>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn ghost" id="btnUpBlack">上传黑名单</button>
+        <button class="btn ghost" id="btnUpWhite">上传白名单</button>
+      </div>
+      <pre class="out" id="ruleOut" hidden></pre>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>说明</h3>
+      <p class="hint" style="margin-top:0">
+        规则集来源地址在 config.ini 的 <b>rules_index</b>，默认指向本仓库 rules/index.json。<br>
+        换自己的规则集：改 <b>rules_url_black</b> / <b>rules_url_white</b>，或在索引里加一项。<br>
+        关闭该功能：<b>rules_online=n</b>。
+      </p>
+    </div>
+  </section>
+
   <!-- ============ 5 日志 ============ -->
   <section class="page" id="p5">
     <div class="card">
@@ -460,7 +515,7 @@
 
 </div>
 
-<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div id="toast"></div>
 
 <script>
@@ -468,7 +523,7 @@
   "use strict";
   var MOD = "/data/adb/modules/RegularlyClean";
   var W   = MOD + "/webroot/webui.sh";
-  var page = 0, PAGES = 6;
+  var page = 0, PAGES = 7;
   var deck = document.getElementById("deck");
   var pages = [].slice.call(document.querySelectorAll(".page"));
   var navBtns = [].slice.call(document.querySelectorAll("#nav button"));
@@ -555,6 +610,7 @@
     if(page === 0) loadStatus();
     if(page === 4) loadBackups();
     if(page === 5) loadLog(300);
+    if(page === 6) setMode(RULES_MODE);
   }
   function go(p){
     p = Math.max(0, Math.min(PAGES - 1, p));
@@ -1048,20 +1104,96 @@
     });
   });
 
-  /* ---------------- 在线拉取规则（2026-11-30 新增） ---------------- */
-  /* 后端 remote_rules.sh：下载 → 校验 → 备份 → 写入。校验失败不动本地文件。 */
-  function doPullRules(btn, what, label){
-    var msg = "将从 config.ini 配置的地址下载" + label + "。\n\n"
-            + "流程：下载 → 校验 → 备份 → 写入。\n"
-            + "下载失败或校验不通过时，现有文件不会改动。\n\n确定继续？";
-    if(!confirm(msg)) return;
-    busy(btn, true);
-    toolOut("下载中…");
-    wsh("rules-update " + what).then(function(r){
+  /* ---------------- 规则集页（2026-11-30） ---------------- */
+  /* 后端 remote_rules.sh：下载 → 校验 → 备份 → 写入，失败不动本地。 */
+  var RULES_INDEX = null;
+
+  function ruleOut(txt, bad){
+    var o = document.getElementById("ruleOut");
+    if(!o) return;
+    o.hidden = false;
+    o.textContent = txt;
+    o.classList.toggle("bad", !!bad);
+  }
+
+  /* 拉索引并渲染卡片：每个规则集一行，显示条数与两个导入按钮 */
+  function loadRuleSets(){
+    var box = document.getElementById("ruleSets");
+    box.innerHTML = '<div class="hint">读取中…</div>';
+    wsh("rules-list").then(function(r){
+      if(r.errno !== 0){
+        box.innerHTML = '<div class="hint bad">读取失败：' + (r.stderr || "").trim() + '</div>';
+        return;
+      }
+      RULES_INDEX = r.stdout;
+      renderRuleSets(r.stdout);
+    });
+  }
+
+  /* rules-list 返回 remote_rules.sh list 的纯文本；这里只取每行的 id 与条数，
+     再向 wsh 要一次 show 太重，所以直接把 list 的表格原样显示，另外给出按钮。 */
+  function renderRuleSets(txt){
+    var box = document.getElementById("ruleSets");
+    var ids = [];
+    txt.split("\n").forEach(function(line){
+      var m = line.match(/^([A-Za-z0-9._-]+)\s{2,}/);
+      if(m && m[1] !== "ID") ids.push(m[1]);
+    });
+    if(!ids.length){
+      box.innerHTML = '<pre class="out" style="margin:0">' + esc(txt) + '</pre>';
+      return;
+    }
+    var html = '<pre class="out" style="margin:0 0 10px">' + esc(txt) + '</pre>';
+    ids.forEach(function(id){
+      html += '<div class="ruleset" data-id="' + id + '">'
+           +   '<div class="rsname">' + esc(id) + '</div>'
+           +   '<div class="btns" style="margin-top:6px">'
+           +     '<button class="mini go" data-act="show" data-id="' + id + '">预览</button>'
+           +     '<button class="mini" data-act="black" data-id="' + id + '">导入黑名单</button>'
+           +     '<button class="mini" data-act="white" data-id="' + id + '">导入白名单</button>'
+           +     '<button class="mini" data-act="all" data-id="' + id + '">两个都导入</button>'
+           +   '</div>'
+           + '</div>';
+    });
+    box.innerHTML = html;
+    box.querySelectorAll("button[data-act]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var act = b.dataset.act, id = b.dataset.id;
+        if(act === "show") return doShowSet(id);
+        doImportSet(act, id);
+      });
+    });
+  }
+
+  function esc(t){
+    return String(t == null ? "" : t)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function doShowSet(id){
+    ruleOut("读取 " + id + " 的规则明细…");
+    wsh("rules-show " + id).then(function(r){
       var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
-      toolOut(out, r.errno !== 0);
-      toast(r.errno === 0 ? (label + "已更新") : "更新失败", r.errno !== 0);
-      busy(btn, false);
+      ruleOut(out, r.errno !== 0);
+    });
+  }
+
+  function doImportSet(what, id){
+    var mode = RULES_MODE || "replace";
+    var modeName = mode === "merge" ? "合并" : "覆盖";
+    var msg = "将从规则集 " + id + " 导入" + (what === "all" ? "黑名单和白名单" : (what === "black" ? "黑名单" : "白名单"))
+            + "。\n\n导入方式：" + modeName + "\n"
+            + (mode === "merge"
+                ? "远程规则会追加到本地，已存在的行跳过，你原有的规则全部保留。"
+                : "本地文件会被整份替换，原有规则丢失（会自动备份到 backup/）。")
+            + "\n\n确定继续？";
+    if(!confirm(msg)) return;
+    ruleOut("导入中…");
+    var args = "rules-import " + what + " " + id + " " + mode;
+    wsh(args).then(function(r){
+      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      ruleOut(out, r.errno !== 0);
+      toast(r.errno === 0 ? "导入完成" : "导入失败", r.errno !== 0);
       if(r.errno === 0){
         loadStatus();
         if(what === "black" || what === "all") loadList("black");
@@ -1069,10 +1201,43 @@
       }
     });
   }
-  var btnPullBlack = document.getElementById("btnPullBlack");
-  if(btnPullBlack) btnPullBlack.addEventListener("click", function(){ doPullRules(this, "black", "黑名单"); });
-  var btnPullWhite = document.getElementById("btnPullWhite");
-  if(btnPullWhite) btnPullWhite.addEventListener("click", function(){ doPullRules(this, "white", "白名单"); });
+
+  /* 导入方式：本地记住选择，仅影响本页发起的导入 */
+  var RULES_MODE = "replace";
+  function setMode(m){
+    RULES_MODE = m;
+    var h = document.getElementById("modeHint");
+    if(h) h.innerHTML = "当前选择：<b>" + (m === "merge" ? "合并导入" : "覆盖导入") + "</b>"
+      + (m === "merge" ? "（原有规则保留）" : "（原有规则被替换，自动备份）");
+    document.getElementById("btnModeMerge").classList.toggle("primary", m === "merge");
+    document.getElementById("btnModeReplace").classList.toggle("primary", m === "replace");
+  }
+  var _bm = document.getElementById("btnModeMerge");
+  if(_bm) _bm.addEventListener("click", function(){ setMode("merge"); });
+  var _br = document.getElementById("btnModeReplace");
+  if(_br) _br.addEventListener("click", function(){ setMode("replace"); });
+
+  var _bl = document.getElementById("btnRuleList");
+  if(_bl) _bl.addEventListener("click", loadRuleSets);
+
+  /* 上传到 Gist */
+  function doUpload(what, label){
+    var msg = "将把当前" + label + "上传到 GitHub Gist。\n\n"
+            + "文件名：<用户名>-<机型代号>-" + (what === "black" ? "blacklist" : "whitelist") + ".txt\n"
+            + "未配置 upload_token 时走匿名。\n\n确定继续？";
+    if(!confirm(msg)) return;
+    ruleOut("上传中…");
+    wsh("rules-upload " + what).then(function(r){
+      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      ruleOut(out, r.errno !== 0);
+      toast(r.errno === 0 ? label + "已上传" : "上传失败", r.errno !== 0);
+    });
+  }
+  var _ub = document.getElementById("btnUpBlack");
+  if(_ub) _ub.addEventListener("click", function(){ doUpload("black", "黑名单"); });
+  var _uw = document.getElementById("btnUpWhite");
+  if(_uw) _uw.addEventListener("click", function(){ doUpload("white", "白名单"); });
+
 
   /* ---------------- 规则清空（2026-11-30 新增） ---------------- */
   /* 清空前后端会先自动备份到 backup/pre-clear-时间戳.tar.gz，可在「备份」页恢复 */
