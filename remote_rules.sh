@@ -31,11 +31,24 @@ eval "$($BB sed -n '/^is_dangerous_path() {/,/^}/p' "$MODDIR/clear.sh")"
 #   remote_rules.sh list                     列出仓库里可选的规则集
 #   remote_rules.sh black|white|all [setid]  从默认地址或指定规则集下载
 # setid 对应 rules/index.json 里的 id（如 mariusarva / default）
+# merge / replace 可以出现在任意位置：
+#   remote_rules.sh black default merge
+#   remote_rules.sh black merge default
+# 逐个扫一遍参数，非 black|white|all|list|show 且不是已知 id 的 merge|replace 单独拎出来。
+mode_override=""
+_pos=""
+for _a in "$@"; do
+  case "$_a" in
+    merge|replace) mode_override="$_a" ;;
+    *) _pos="$_pos $_a" ;;
+  esac
+done
+set -- $_pos
 what="${1:-}"
 setid="${2:-}"
 case "$what" in
   list|show|black|white|all) ;;
-  *) echo "用法: remote_rules.sh list|show|black|white|all [规则集id] [black|white]" >&2; exit 2 ;;
+  *) echo "用法: remote_rules.sh list|show|black|white|all [规则集id] [black|white] [merge|replace]" >&2; exit 2 ;;
 esac
 
 # ---------- 读取配置 ----------
@@ -46,6 +59,8 @@ rules_mode=$(sed -n 's/^rules_mode=//p' "$config" 2>/dev/null | head -1)
 rules_min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
 [ -z "$rules_mode" ] && rules_mode=replace
 case "$rules_mode" in replace|merge) ;; *) rules_mode=replace ;; esac
+# 命令行显式指定优先于 config.ini
+[ -n "$mode_override" ] && rules_mode="$mode_override"
 case "$rules_min_lines" in ''|*[!0-9]*) rules_min_lines=5 ;; esac
 [ -z "$rules_online" ] && rules_online=y
 
@@ -144,7 +159,12 @@ list_sets() {
   printf '%-14s %-28s %-9s %8s %8s\n' "ID" "名称" "机型" "黑名单" "白名单"
   printf '%s\n' "--------------------------------------------------------------------------"
   flat=$($BB tr -d '\n\r' <"$f" 2>/dev/null)
-  printf '%s' "$flat" | tr '{' '\n' | while IFS= read -r blk; do
+  # 按 "id": " 切分对象。
+  # 不用 sed 生成换行：busybox sed 的替换里 \n 不产生真正的换行，只有一块能出来。
+  # 也不用 tr '{' '\n'：第一个对象会和 "rules": [ 粘在一起，后续对象和 }, 粘连，会漏条目。
+  $BB awk '{ n = split($0, a, /"id": "/); for (i = 2; i <= n; i++) print "\"id\": \"" a[i] }' <<EOF_JSON | while IFS= read -r blk; do
+$flat
+EOF_JSON
     case "$blk" in *'"id": "'*) ;; *) continue ;; esac
     id=$(printf '%s' "$blk" | sed -n 's/.*"id": "\([^"]*\)".*/\1/p' | head -1)
     nm=$(printf '%s' "$blk" | sed -n 's/.*"name": "\([^"]*\)".*/\1/p' | head -1)
@@ -203,19 +223,29 @@ show_set() {
     n=$(count_rules "$TMPD/preview-$kind.txt")
     echo "有效规则: $n 条（文件 $(wc -c <"$TMPD/preview-$kind.txt" | tr -dc 0-9) 字节）"
     echo
-    # 按前缀归类，便于扫一眼就知道清了哪些范围
+    # 按前缀归类，便于扫一眼就知道清了哪些范围。
+    # 只用 case 做前缀判定（纯 shell），不靠 sed 正则改路径——
+    # 之前那版把 app:/data/data/ 之类拼成了 app: 空壳，统计没法看。
     echo "分类统计："
-    grep -v '^#' "$TMPD/preview-$kind.txt" 2>/dev/null | grep . | \
-      sed -e 's|^/data/data/|app:/data/data/|' \
-          -e 's|^/data/user/0/|app:/data/user/0/|' \
-          -e 's|^/data/user_de/0/|app:/data/user_de/0/|' \
-          -e 's|^/data/media/0/Android/data/|sdcard:Android/data/|' \
-          -e 's|^/storage/emulated/0/Android/data/|sdcard:Android/data/|' \
-          -e 's|^/data/media/0/|sdcard:|' \
-          -e 's|^/storage/emulated/0/|sdcard:|' \
-          -e 's|^/sdcard/|sdcard:|' \
-          -e 's|^/data/|sys:/data/|' \
-          -e 's|^\([a-z]*:[^/]*\).*|\1|' | sort | uniq -c | sort -rn | head -12
+    while IFS= read -r line; do
+      case "$line" in ''|'#'*) continue ;; esac
+      case "$line" in
+        /data/data/*/cache/*|/data/data/*/code_cache/*) k="应用内部 cache/code_cache" ;;
+        /data/user/0/*/cache/*|/data/user/0/*/code_cache/*) k="应用内部 cache/code_cache（user/0）" ;;
+        /data/user_de/0/*/cache/*|/data/user_de/0/*/code_cache/*) k="应用 DE 存储 cache" ;;
+        /data/data/*/app_webview/*) k="WebView 缓存" ;;
+        /data/data/*/app_*|/data/data/*/crashsdk/*|/data/data/*/exception/*) k="崩溃/日志/纹理目录" ;;
+        /data/data/*) k="应用内部其他目录" ;;
+        /data/media/0/Android/data/*/cache/*|/storage/emulated/0/Android/data/*/cache/*) k="外部存储应用 cache" ;;
+        /data/media/0/Android/*|/storage/emulated/0/Android/*) k="外部存储 Android 目录" ;;
+        /data/media/0/*|/storage/emulated/0/*|/sdcard/*) k="内部存储根目录项" ;;
+        /data/cache/*) k="系统 cache" ;;
+        /data/log/*|/data/system/dropbox/*) k="系统日志/dropbox" ;;
+        /data/*) k="系统其他目录" ;;
+        *) k="其他" ;;
+      esac
+      printf '%s\n' "$k"
+    done <"$TMPD/preview-$kind.txt" | sort | uniq -c | sort -rn
     echo
     echo "全部规则："
     grep -v '^#' "$TMPD/preview-$kind.txt" 2>/dev/null | grep . | sed 's/^/  /'
@@ -320,6 +350,16 @@ case "$what" in
   all)   todo="black white" ;;
 esac
 
+# 明确告知本次导入方式，避免用户不知道会不会覆盖自己的规则
+echo "===== 导入方式 ====="
+if [ "$rules_mode" = "merge" ]; then
+  echo "  合并：远程规则追加到本地，已存在的行跳过，本地原有规则保留"
+else
+  echo "  覆盖：用远程规则整份替换本地文件（原有规则会丢失，但已自动备份）"
+fi
+echo "  如需临时切换：remote_rules.sh $what${setid:+ $setid} merge|replace"
+echo
+
 ok_any=n
 for kind in $todo; do
   case "$kind" in
@@ -357,11 +397,11 @@ for kind in $todo; do
   before=$(grep -v '^#' "$dst" 2>/dev/null | grep -c .)
   if [ "$rules_mode" = "merge" ]; then
     added=$(merge_into "$f" "$dst")
-    echo "$kind: 合并完成（新增 $added 条）"
+    echo "$kind: 合并完成（新增 $added 条，本地原有规则全部保留）"
   else
     # replace：整份替换，把远程文件头的说明保留
     cp -f "$f" "$dst" || { echo "$kind: 写入失败"; continue; }
-    echo "$kind: 已整份替换"
+    echo "$kind: 已整份替换（本地原有规则已丢弃，可从上面那份备份恢复）"
   fi
 
   [ "$kind" = "white" ] && ensure_self_protect

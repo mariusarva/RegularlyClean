@@ -274,6 +274,8 @@ is_dangerous_path() {
   ''|'/'|'/*') return 0 ;;
   /data|/data/media|/data/media/0|/storage|/sdcard) return 0 ;;
   /system|/system/*|/vendor|/vendor/*|/product|/product/*|/odm|/odm/*) return 0 ;;
+  # /data/system 整棵保护，但 dropbox 是崩溃/ANR 日志目录，允许清理
+  /data/system/dropbox|/data/system/dropbox/*|'/data/system/dropbox/&*') return 1 ;;
   /data/adb|/data/adb/*|/data/app|/data/app/*|/data/system|/data/system/*) return 0 ;;
   /data/data|/data/user|/data/user/0|/data/user_de|/data/user_de/0) return 0 ;;
   /data/media/0/Android/data|/data/media/0/Android/media|/data/media/0/Android/obb) return 0 ;;
