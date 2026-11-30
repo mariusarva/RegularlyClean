@@ -57,10 +57,20 @@ rules_url_black=$(sed -n 's/^rules_url_black=//p' "$config" 2>/dev/null | head -
 rules_url_white=$(sed -n 's/^rules_url_white=//p' "$config" 2>/dev/null | head -1)
 rules_mode=$(sed -n 's/^rules_mode=//p' "$config" 2>/dev/null | head -1)
 rules_min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
-[ -z "$rules_mode" ] && rules_mode=replace
-case "$rules_mode" in replace|merge) ;; *) rules_mode=replace ;; esac
+case "$rules_mode" in replace|merge) ;; *) rules_mode="" ;; esac
 # 命令行显式指定优先于 config.ini
 [ -n "$mode_override" ] && rules_mode="$mode_override"
+# 没有明确模式就拒绝执行，不替用户猜。
+# 2026-11-30：原来空值会静默回落 replace，等于"没选也照样覆盖"，
+# 用户以为只是导入，实际本地规则被整份替换。
+if [ -z "$rules_mode" ]; then
+  echo "未指定导入方式。" >&2
+  echo "请显式给出 merge（合并）或 replace（覆盖）：" >&2
+  echo "  remote_rules.sh $what${setid:+ $setid} merge" >&2
+  echo "  remote_rules.sh $what${setid:+ $setid} replace" >&2
+  echo "也可在 config.ini 设 rules_mode=merge|replace 作为默认值。" >&2
+  exit 9
+fi
 case "$rules_min_lines" in ''|*[!0-9]*) rules_min_lines=5 ;; esac
 [ -z "$rules_online" ] && rules_online=y
 

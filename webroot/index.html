@@ -463,7 +463,7 @@
       <div id="ruleSets" style="margin-top:12px"><div class="hint">点「获取列表」查看可用规则集</div></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="modeCard">
       <h3><span class="bar"></span>导入方式</h3>
       <p class="hint" style="margin-top:0">
         <b>合并</b>：远程规则追加到本地，已存在的行跳过，你原有的规则全部保留。<br>
@@ -473,7 +473,7 @@
         <button class="btn ghost" id="btnModeMerge">合并导入</button>
         <button class="btn ghost" id="btnModeReplace">覆盖导入</button>
       </div>
-      <p class="hint" id="modeHint">当前默认：读取 config.ini 的 rules_mode</p>
+      <p class="hint" id="modeHint">尚未选择导入方式 —— 点上面两个按钮之一后再导入</p>
     </div>
 
     <div class="card">
@@ -1227,7 +1227,15 @@
   }
 
   function doImportSet(what, id){
-    var mode = RULES_MODE || "replace";
+    if(!RULES_MODE){
+      toast("请先选择导入方式（合并 / 覆盖）", true);
+      var h = document.getElementById("modeHint");
+      if(h) h.innerHTML = "尚未选择导入方式 —— 点上面两个按钮之一后再导入";
+      var card = document.getElementById("modeCard");
+      if(card && card.scrollIntoView){ try{ card.scrollIntoView({block:"center"}); }catch(e){} }
+      return;
+    }
+    var mode = RULES_MODE;
     var modeName = mode === "merge" ? "合并" : "覆盖";
     var msg = "将从规则集 " + id + " 导入" + (what === "all" ? "黑名单和白名单" : (what === "black" ? "黑名单" : "白名单"))
             + "。\n\n导入方式：" + modeName + "\n"
@@ -1251,16 +1259,23 @@
   }
 
   /* 导入方式：本地记住选择，仅影响本页发起的导入 */
-  var RULES_MODE = "replace";
+  /* 默认不预选：由用户主动挑，避免手滑用错模式 */
+  var RULES_MODE = "";
   function setMode(m){
-    RULES_MODE = m;
+    RULES_MODE = m || "";
     var h = document.getElementById("modeHint");
-    if(h) h.innerHTML = "当前选择：<b>" + (m === "merge" ? "合并导入" : "覆盖导入") + "</b>"
-      + (m === "merge" ? "（原有规则保留）" : "（原有规则被替换，自动备份）");
+    if(h){
+      if(!RULES_MODE){
+        h.innerHTML = "尚未选择导入方式 —— 点上面两个按钮之一后再导入";
+      }else{
+        h.innerHTML = "当前选择：<b>" + (RULES_MODE === "merge" ? "合并导入" : "覆盖导入") + "</b>"
+          + (RULES_MODE === "merge" ? "（原有规则保留）" : "（原有规则被替换，自动备份）");
+      }
+    }
     var bm = document.getElementById("btnModeMerge");
     var br = document.getElementById("btnModeReplace");
-    if(bm) bm.classList.toggle("mode-on", m === "merge");
-    if(br) br.classList.toggle("mode-on", m === "replace");
+    if(bm) bm.classList.toggle("mode-on", RULES_MODE === "merge");
+    if(br) br.classList.toggle("mode-on", RULES_MODE === "replace");
   }
   var _bm = document.getElementById("btnModeMerge");
   if(_bm) _bm.addEventListener("click", function(){ setMode("merge"); });
