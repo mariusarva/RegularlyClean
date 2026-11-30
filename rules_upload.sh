@@ -112,15 +112,49 @@ if [ "$cmd" = "scan" ]; then
   echo "=== 本机已装应用（含可导出规则）==="
   printf '%-40s %5s %5s\n' "包名" "黑" "白"
   printf '%s\n' "--------------------------------------------------"
-  pm list packages 2>/dev/null | sed 's/^package://' | sort | while IFS= read -r pkg; do
-    extract_pkg "$pkg" "$Black_List" "$TMPD/b.txt"
-    extract_pkg "$pkg" "$White_List" "$TMPD/w.txt"
-    # grep -c 空文件时输出 0 且退出码 1，用 || echo 0 会多出一个 0
-    nb=$(grep -c . "$TMPD/b.txt" 2>/dev/null); [ -z "$nb" ] && nb=0
-    nw=$(grep -c . "$TMPD/w.txt" 2>/dev/null); [ -z "$nw" ] && nw=0
-    [ "$nb" = "0" ] && [ "$nw" = "0" ] && continue
-    printf '%-40s %5s %5s\n' "$pkg" "$nb" "$nw"
-  done
+  # 原来对 502 个包各读两遍名单（1004 次文件打开）+ 每包 2 次 grep，
+  # 实测 13 秒。改成：名单各扫一遍统计出「包名 -> 条数」，
+  # 再和已装列表做一次 join，全程两次文件读取。
+  # 路径形如 /data/data/<pkg>/...，按 / 切分后：
+  #   $1="" $2="data" $3="data" $4=<pkg>
+  # 通配规则（$4 为 *）无法归属具体 APP，排除。
+  awk -F'/' '
+    /^#/ || NF < 5 { next }
+    $2 == "data" && $3 == "data" && $4 != "*" { print $4 }
+    $2 == "data" && $3 == "user" && $4 == "0" && $5 != "*" { print $5 }
+    $2 == "data" && $3 == "user_de" && $4 == "0" && $5 != "*" { print $5 }
+    $2 == "data" && $3 == "media" && $4 == "0" && $5 == "Android" && $6 == "data" && $7 != "*" { print $7 }
+  ' "$Black_List" 2>/dev/null | sort | uniq -c >"$TMPD/bc.txt"
+
+  awk -F'/' '
+    /^#/ || NF < 5 { next }
+    $2 == "data" && $3 == "data" && $4 != "*" { print $4 }
+    $2 == "data" && $3 == "user" && $4 == "0" && $5 != "*" { print $5 }
+    $2 == "data" && $3 == "user_de" && $4 == "0" && $5 != "*" { print $5 }
+    $2 == "data" && $3 == "media" && $4 == "0" && $5 == "Android" && $6 == "data" && $7 != "*" { print $7 }
+  ' "$White_List" 2>/dev/null | sort | uniq -c >"$TMPD/wc.txt"
+
+  pm list packages 2>/dev/null | sed 's/^package://' | sort >"$TMPD/installed.txt"
+
+  # 合成一张「包名 黑 白」表：先把两份统计并成一行，再和已装列表 join。
+  # 不用 awk 的 getline 读第二个文件——busybox 下行为不可靠。
+  cat "$TMPD/bc.txt" | awk '{print $2"\t"$1"\t0"}' >"$TMPD/m.txt"
+  cat "$TMPD/wc.txt" | awk '{print $2"\t0\t"$1}' >>"$TMPD/m.txt"
+  awk -F'\t' '{ b[$1] += $2; w[$1] += $3 } END {
+      for (k in b) printf "%s\t%d\t%d\n", k, b[k], w[k]
+    }' "$TMPD/m.txt" | sort >"$TMPD/counts.txt"
+
+  # 不用 join：busybox 没这个命令，而 `join ... || awk` 在
+  # 「command not found」时返回值仍是 0，退化分支永远不会执行。
+  awk -F'\t' '
+    NR == FNR { c[$1] = $2"\t"$3; next }
+    {
+      if ($1 in c) {
+        split(c[$1], a, "\t")
+        if (a[1]+0 > 0 || a[2]+0 > 0) printf "%-40s %5d %5d\n", $1, a[1], a[2]
+      }
+    }
+  ' "$TMPD/counts.txt" "$TMPD/installed.txt"
   printf '%s\n' "--------------------------------------------------"
   echo
   echo "整份上传：rules_upload.sh push --all"

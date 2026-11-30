@@ -43,7 +43,11 @@ SELF_DIR="$path/sources"          # 自定义来源（用户自己加的 registr
 eval "$($BB sed -n '/^is_dangerous_path() {/,/^}/p' "$MODDIR/clear.sh")"
 
 # ---------- 配置 ----------
+# 读 rules_registry；为兼容早期配置也接受 rules_index（两个名字同一个东西）。
+# 之前只读 rules_registry，而 config.ini 里写的是 rules_index，
+# 用户改地址完全不生效，一直用硬编码默认值。
 registry_url=$(sed -n 's/^rules_registry=//p' "$config" 2>/dev/null | head -1)
+[ -z "$registry_url" ] && registry_url=$(sed -n 's/^rules_index=//p' "$config" 2>/dev/null | head -1)
 [ -z "$registry_url" ] && registry_url=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/registry.json
 min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
 case "$min_lines" in ''|*[!0-9]*) min_lines=1 ;; esac
@@ -82,7 +86,7 @@ fetch_url() {
 cmd="${1:-}"
 [ $# -gt 0 ] && shift
 
-by="set"; author_filter=""; app_filter=""; mode=""; type=""
+by="set"; author_filter=""; app_filter=""; mode=""; type=""; refresh=0; out_json=0
 targets=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -91,6 +95,8 @@ while [ $# -gt 0 ]; do
     --app=*)    app_filter="${1#--app=}" ;;
     --mode=*)   mode="${1#--mode=}" ;;
     --type=*)   type="${1#--type=}" ;;
+    --refresh)  refresh=1 ;;
+    --json)     out_json=1 ;;
     -*)         echo "未知参数: $1" >&2; exit 2 ;;
     *)          targets="$targets $1" ;;
   esac
@@ -110,10 +116,42 @@ esac
 # registry 结构：{authors:[{id,base,apps:[{pkg,name,black,white}]}], apps:[{pkg,name,sources:[{author,base,...}]}]}
 # 压掉换行后按对象起点切块，逐块取字段。纯 sed/awk，不依赖 jq。
 
+# registry 持久缓存。
+# 每次切维度都重新下载 23KB JSON 要 3 秒以上，实测 list 三次共 8.7 秒。
+# 改为缓存到 data/registry.cache，默认 10 分钟内直接用缓存，
+# 只有显式 --refresh 或缓存过期才重新下载。
+REG_CACHE="$MODDIR/data/registry.cache"
+REG_TTL=$(sed -n 's/^rules_cache_ttl=//p' "$config" 2>/dev/null | head -1)
+case "$REG_TTL" in ''|*[!0-9]*) REG_TTL=600 ;; esac
+
 load_registry() {
-  local url="$1" out="$2"
+  local url="$1" out="$2" age=0 now mt
   rm -rf "$TMPD/reg" 2>/dev/null
-  fetch_url "$url" "$out"
+
+  if [ -f "$REG_CACHE" ] && [ -s "$REG_CACHE" ]; then
+    now=$(date +%s)
+    mt=$(stat -c %Y "$REG_CACHE" 2>/dev/null || echo 0)
+    case "$mt" in ''|*[!0-9]*) mt=0 ;; esac
+    age=$((now - mt))
+    if [ "$refresh" != "1" ] && [ "$age" -lt "$REG_TTL" ]; then
+      cp -f "$REG_CACHE" "$out" 2>/dev/null && [ -s "$out" ] && {
+        echo "（使用缓存，${age}s 前更新；加 --refresh 可强制刷新）" >&2
+        return 0
+      }
+    fi
+  fi
+
+  if fetch_url "$url" "$out"; then
+    cp -f "$out" "$REG_CACHE" 2>/dev/null
+    return 0
+  fi
+  # 下载失败时退化为旧缓存（有总比没有好）
+  if [ -f "$REG_CACHE" ] && [ -s "$REG_CACHE" ]; then
+    cp -f "$REG_CACHE" "$out" 2>/dev/null
+    echo "（网络失败，使用旧缓存）" >&2
+    return 0
+  fi
+  return 1
 }
 
 # 列出某个 registry 里所有 author 的 id
@@ -252,8 +290,95 @@ emit_app() {
 }
 
 # ---------- list ----------
+# 输出 JSON 列表。三个维度各自一个结构：
+#   author: {"ok":true,"by":"author","items":[{"id","device","apps","black","white"}]}
+#   app:    {"ok":true,"by":"app","items":[{"pkg","name","authors":[...]}]}
+#   set:    {"ok":true,"by":"set","items":[{"id","device","base"}]}
+do_list_json() {
+  local regfile="$1" first=1
+
+  case "$by" in
+    author)
+      printf '{"ok":true,"by":"author","items":['
+      reg_authors "$regfile" | while IFS= read -r id; do
+        dv=$(reg_author_field "$regfile" "$id" device)
+        ac=$(reg_author_num "$regfile" "$id" app_count)
+        bt=$(reg_author_num "$regfile" "$id" black_total)
+        wt=$(reg_author_num "$regfile" "$id" white_total)
+        nm=$(reg_author_field "$regfile" "$id" name)
+        [ -n "$author_filter" ] && [ "$id" != "$author_filter" ] && continue
+        if [ "$first" = "1" ]; then first=0; else printf ','; fi
+        printf '{"id":"%s","name":"%s","device":"%s","apps":%s,"black":%s,"white":%s}' \
+          "$id" "${nm:-$id}" "${dv:-}" "${ac:-0}" "${bt:-0}" "${wt:-0}"
+      done
+      printf ']}\n'
+      ;;
+    app)
+      printf '{"ok":true,"by":"app","items":['
+      # 每个 APP 一行，带各来源条数，按总条数降序。
+      # 之前只抽 author 不抽条数：界面看不出这个 APP 有多少规则，
+      # 排序也退化成字母序（.um 1 条排第一，夸克 10 条反而靠后）。
+      grep 'author' "$REG_DIR/apps.tsv" 2>/dev/null | awk -F'	' \
+        -v af="$author_filter" -v pk="$app_filter" '
+        {
+          pkg = $1
+          if (pk != "" && pkg != pk) next
+          rest = $0; sub(/^[^	]*	/, "", rest)
+          nm = pkg
+          if (match(rest, /"name": "[^"]*"/)) {
+            t = substr(rest, RSTART, RLENGTH); sub(/.*: "/,"",t); sub(/"$/,"",t); nm = t
+          }
+          n = split(rest, seg, /"author": "/)
+          srcs = ""; tot = 0; cnt = 0
+          for (i = 2; i <= n; i++) {
+            a = seg[i]; sub(/".*/, "", a)
+            if (af != "" && a != af) continue
+            b = 0; w = 0
+            if (match(seg[i], /"black": [0-9]+/)) { x = substr(seg[i], RSTART, RLENGTH); sub(/.*: /,"",x); b = x+0 }
+            if (match(seg[i], /"white": [0-9]+/)) { y = substr(seg[i], RSTART, RLENGTH); sub(/.*: /,"",y); w = y+0 }
+            srcs = srcs (cnt ? "," : "") "{\"author\":\"" a "\",\"black\":" b ",\"white\":" w "}"
+            tot += b; cnt++
+          }
+          if (af != "" && cnt == 0) next
+          printf "%d\t%s\t%s\t%s\n", tot, pkg, nm, srcs
+        }' | sort -rn | while IFS="$(printf '\t')" read -r tot pkg nm srcs; do
+          if [ "$first" = "1" ]; then first=0; else printf ','; fi
+          printf '{"pkg":"%s","name":"%s","total":%s,"sources":[%s]}' "$pkg" "$nm" "$tot" "$srcs"
+        done
+      printf ']}\n'
+      ;;
+    *)
+      printf '{"ok":true,"by":"set","items":['
+      reg_authors "$regfile" | while IFS= read -r id; do
+        dv=$(reg_author_field "$regfile" "$id" device)
+        bs=$(reg_author_field "$regfile" "$id" base)
+        nm=$(reg_author_field "$regfile" "$id" name)
+        [ -n "$author_filter" ] && [ "$id" != "$author_filter" ] && continue
+        if [ "$first" = "1" ]; then first=0; else printf ','; fi
+        printf '{"id":"%s","name":"%s","device":"%s","base":"%s"}' \
+          "$id" "${nm:-$id}" "${dv:-}" "${bs:-}"
+      done
+      printf ']}\n'
+      ;;
+  esac
+}
+
 do_list() {
   local regfile="$TMPD/registry.json"
+
+  # JSON 模式：只输出机器可解析的数据，不带任何说明文字。
+  # 前端按行切分人类可读输出会把「地址:」「(使用缓存…)」「预览：」等
+  # 提示行也当成数据条目，界面上就会冒出一堆假「上传人」。
+  if [ "$out_json" = "1" ]; then
+    load_registry "$registry_url" "$regfile" 2>/dev/null || {
+      printf '{"ok":false,"error":"registry 拉取失败"}\n'
+      return 5
+    }
+    reg_prepare "$regfile"
+    do_list_json "$regfile"
+    return $?
+  fi
+
   echo "=== 拉取聚合索引 ==="
   echo "地址: $registry_url"
   if ! load_registry "$registry_url" "$regfile"; then
@@ -277,25 +402,35 @@ do_list() {
       echo "按 APP 看明细：rules_fetch.sh list --by=app --author=<ID>"
       ;;
     app)
-      # 必须先 prepare，否则 REG_DIR/apps.tsv 不存在，来源列会是空的
+      # 一次 awk 生成全部行，不逐行起 grep/sed。
+      # 原实现 84 行 × 2 次 grep = 168 个子进程，实测 2.7 秒。
       reg_prepare "$regfile"
-      printf '%-38s %-16s %s\n' "包名" "名称" "来源（上传人 / 黑 / 白）"
+      printf '%-38s %-16s %s\n' "包名" "名称" "来源（上传人）"
       printf '%s\n' "--------------------------------------------------------------------------"
-      $BB tr -d '\n\r' <"$regfile" 2>/dev/null \
-        | $BB awk '{ n=split($0,a,/"pkg": "/); for(i=2;i<=n;i++) print "\"pkg\": \"" a[i] }' \
-        | while IFS= read -r blk; do
-            pkg=$(printf '%s' "$blk" | sed -n 's/.*"pkg": "\([^"]*\)".*/\1/p' | head -1)
-            [ -z "$pkg" ] && continue
-            [ -n "$app_filter" ] && [ "$pkg" != "$app_filter" ] && continue
-            nm=$(printf '%s' "$blk" | sed -n 's/.*"name": "\([^"]*\)".*/\1/p' | head -1)
-            # 来源从 apps.tsv 里抽 author。
-            # 必须过滤含 "author" 的行：authors 段的 apps 数组里也有
-            # "pkg": "<pkg>"，但那里没有 author 字段，取第一条会拿到空值。
-            srcs=$(grep -F "$pkg$TAB" "$REG_DIR/apps.tsv" 2>/dev/null | grep 'author' | head -1 | cut -f2- \
-              | awk '{ n=split($0,a,/"author": "/); for(i=2;i<=n;i++){s=a[i]; sub(/".*/,"",s); printf "%s ", s} }')
-            [ -n "$author_filter" ] && case " $srcs " in *" $author_filter "*) ;; *) continue ;; esac
-            printf '%-38s %-16s %s\n' "$pkg" "${nm:-$pkg}" "$srcs"
-          done
+      # apps.tsv 每行是 "<pkg>\t<该 pkg 的对象片段>"
+      # 过滤掉不含 author 的行（那是 authors 段里的 apps 数组，没有来源信息）
+      grep 'author' "$REG_DIR/apps.tsv" 2>/dev/null \
+        | awk -F'\t' -v af="$author_filter" -v pk="$app_filter" '{
+            pkg = $1
+            if (pk != "" && pkg != pk) next
+            rest = $0
+            sub(/^[^\t]*\t/, "", rest)
+            # 名称
+            nm = pkg
+            if (match(rest, /"name": "[^"]*"/)) {
+              t = substr(rest, RSTART, RLENGTH); sub(/.*: "/, "", t); sub(/"$/, "", t); nm = t
+            }
+            # 所有 author
+            n = split(rest, arr, /"author": "/)
+            srcs = ""
+            for (i = 2; i <= n; i++) {
+              a = arr[i]; sub(/".*/, "", a)
+              if (af != "" && a != af) continue
+              srcs = srcs a " "
+            }
+            if (af != "" && srcs == "") next
+            printf "%-38s %-16s %s\n", pkg, nm, srcs
+          }'
       printf '%s\n' "--------------------------------------------------------------------------"
       ;;
     *)
@@ -361,6 +496,11 @@ do_show() {
   echo
 
   collect >"$TMPD/plan.txt" 2>/dev/null
+  if [ ! -s "$TMPD/plan.txt" ]; then
+    echo "找不到目标：$targets（可用 rules_fetch.sh list 查看）" >&2
+    return 8
+  fi
+  _found=0
   sort -u "$TMPD/plan.txt" | while IFS='|' read -r kind url; do
     [ -z "$url" ] && continue
     case "$type" in black) [ "$kind" != "black" ] && continue ;; white) [ "$kind" != "white" ] && continue ;; esac
@@ -369,11 +509,16 @@ do_show() {
     fi
     n=$(grep -v '^#' "$TMPD/one.txt" 2>/dev/null | grep -c .)
     [ "$n" = "0" ] && continue
+    : >"$TMPD/found.flag"
     echo "---- $kind · $url"
     echo "      $n 条"
     grep -v '^#' "$TMPD/one.txt" 2>/dev/null | grep . | sed 's/^/     /'
     echo
   done
+  if [ ! -f "$TMPD/found.flag" ]; then
+    echo "目标存在但没有可显示的规则：$targets" >&2
+    return 8
+  fi
   return 0
 }
 
@@ -554,11 +699,14 @@ do_sources() {
 }
 
 # ---------- 分发 ----------
+# 每个分支的返回值要传出去：末尾不能再无条件 exit 0，
+# 否则前端拿到的 errno 永远是 0，失败也当成功。
+rc=0
 case "$cmd" in
-  list)       do_list ;;
-  show)       do_show ;;
-  pull)       do_pull ;;
-  sources)    do_sources ;;
+  list)       do_list   || rc=$? ;;
+  show)       do_show   || rc=$? ;;
+  pull)       do_pull   || rc=$? ;;
+  sources)    do_sources || rc=$? ;;
   add-source)
     name="${targets%% *}"; url="${targets#* }"
     [ -z "$name" ] || [ -z "$url" ] || [ "$name" = "$url" ] && { echo "用法: add-source <名称> <registry-url>" >&2; exit 2; }
@@ -573,4 +721,4 @@ case "$cmd" in
     echo "已删除来源: $name"
     ;;
 esac
-exit 0
+exit $rc
