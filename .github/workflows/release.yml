@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 读取版本
+        id: ver
+        run: |
+          V=$(grep -E '^version=' module.prop | cut -d= -f2)
+          VC=$(grep -E '^versionCode=' module.prop | cut -d= -f2)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$VC" >> "$GITHUB_OUTPUT"
+          echo "zip=RegularlyClean-$V.zip" >> "$GITHUB_OUTPUT"
+
+      - name: 打包模块
+        run: |
+          zip -r "${{ steps.ver.outputs.zip }}" \
+            module.prop clear.sh autogen.sh preview.sh init.sh service.sh \
+            state.sh action.sh logrotate.sh utils.sh uninstall.sh customize.sh \
+            RegularlyClean webroot scheduled_tasks \
+            -x '.*' -x '.github/*'
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.ver.outputs.zip }}
+          name: v${{ steps.ver.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          body_path: CHANGELOG.md
+
+      - name: 写入 update.json
+        env:
+          VER: ${{ steps.ver.outputs.version }}
+          CODE: ${{ steps.ver.outputs.code }}
+          ZIP: ${{ steps.ver.outputs.zip }}
+        run: |
+          python3 -c "
+          import json, os
+          v = os.environ['VER']
+          c = int(os.environ['CODE'])
+          z = os.environ['ZIP']
+          d = {
+              'version': v,
+              'versionCode': c,
+              'zipUrl': 'https://github.com/mariusarva/RegularlyClean/releases/download/v%s/%s' % (v, z),
+              'changelog': 'https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/CHANGELOG.md',
+          }
+          json.dump(d, open('update.json','w'), ensure_ascii=False, indent=2)
+          "
+          cat update.json
+
+      - name: 提交 update.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          if git diff --cached --quiet; then
+            echo "update.json 无变化"
+          else
+            git commit -m "chore: update.json -> v${{ steps.ver.outputs.version }}"
+            git push origin HEAD:main
+          fi

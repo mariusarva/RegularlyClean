@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>定时清理 · WebUI</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b0f14; --bg2:#0f151c; --card:#151c24; --card2:#1b2430;
+    --line:#243040; --txt:#e7eef6; --dim:#8b9aad; --acc:#3fd0c9; --acc2:#48a9ff;
+    --warn:#ffb648; --danger:#ff6b6b; --ok:#4ade80;
+    --page-bg:radial-gradient(1200px 600px at 50% -10%, #14212b 0%, #0b0f14 55%);
+    --input-bg:#0b1218; --pre-bg:#080d12; --desc-bg:rgba(11,15,20,.55); --seg-bg:#0b1218;
+    --toast-bg:#16222c;
+    --ind-bg:linear-gradient(140deg,rgba(63,208,201,.22),rgba(72,169,255,.16));
+    --ind-bd:rgba(63,208,201,.35);
+    --stat-bg:linear-gradient(160deg,rgba(63,208,201,.12),rgba(72,169,255,.05));
+    --stat-bd:rgba(63,208,201,.22);
+    --stat-g1:#7ef0e6; --stat-g2:#5fb8ff;
+    --on-acc:#04141a;
+    /* 圆角随视口自适应，不按某一台机器的屏幕尺寸写死 */
+    --r:clamp(10px, 2.4vmin, 16px);
+    --r-lg:clamp(9px, 2.1vmin, 14px);
+    --r-md:clamp(8px, 1.8vmin, 12px);
+    --r-sm:clamp(7px, 1.5vmin, 10px);
+  }
+  html.light{
+    color-scheme: light;
+    --bg:#eef2f7; --bg2:#f7f9fc; --card:#ffffff; --card2:#f1f5fa;
+    --line:#d7e0ea; --txt:#16202b; --dim:#5c6b7a; --acc:#0e9c94; --acc2:#2b7fd4;
+    --warn:#b87400; --danger:#d93b3b; --ok:#128a4a;
+    --page-bg:radial-gradient(1200px 600px at 50% -10%, #ffffff 0%, #eef2f7 60%);
+    --input-bg:#ffffff; --pre-bg:#f5f8fb; --desc-bg:#f6f9fc; --seg-bg:#ffffff;
+    --toast-bg:#ffffff;
+    --ind-bg:linear-gradient(140deg,rgba(14,156,148,.14),rgba(43,127,212,.10));
+    --ind-bd:rgba(14,156,148,.38);
+    --stat-bg:linear-gradient(160deg,rgba(14,156,148,.10),rgba(43,127,212,.05));
+    --stat-bd:rgba(14,156,148,.25);
+    --stat-g1:#0b8f88; --stat-g2:#2b7fd4;
+    --on-acc:#ffffff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  /* 最外层保持方角：整页、页面滚动区不做任何圆角裁切 */
+  html, body, .deck, .page{border-radius:0}
+  body{
+    margin:0; background:var(--page-bg);
+    color:var(--txt); font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+    display:flex; flex-direction:column; overflow:hidden;
+    font-size:14px; line-height:1.5;
+    transition:background .3s, color .3s;
+  }
+  /* ---------- 顶栏 ---------- */
+  header{
+    padding:calc(12px + env(safe-area-inset-top)) 16px 6px;
+    display:flex; align-items:center; gap:10px; flex:0 0 auto;
+  }
+  .logo{
+    width:34px;height:34px;border-radius:var(--r-sm);flex:0 0 auto;
+    background:linear-gradient(140deg,var(--acc),var(--acc2));
+    display:grid;place-items:center;font-weight:800;color:var(--on-acc);font-size:15px;
+    box-shadow:0 6px 18px -8px var(--acc);
+  }
+  .htxt{flex:1;min-width:0}
+  .htxt h1{margin:0;font-size:16px;font-weight:650;letter-spacing:.3px}
+  .htxt p{margin:1px 0 0;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pid{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .themebtn{
+    flex:0 0 auto; width:30px; height:30px; border-radius:50%; border:1px solid var(--line);
+    background:transparent; color:var(--dim); font-size:14px; line-height:1; display:grid; place-items:center;
+    font-family:inherit; transition:color .2s, border-color .2s;
+  }
+  .themebtn:active{transform:scale(.94)}
+
+  /* ---------- 标签条 ---------- */
+  nav{
+    position:relative; flex:0 0 auto; margin:2px 12px 8px; padding:4px;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+    display:flex; gap:2px; overflow:hidden;
+  }
+  nav .ind{
+    position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 8px)/6);
+    border-radius:var(--r-sm); background:var(--ind-bg);
+    border:1px solid var(--ind-bd);
+    transition:transform .34s cubic-bezier(.22,.61,.36,1);
+    pointer-events:none;
+  }
+  nav button{
+    position:relative; z-index:1; flex:1; border:0; background:transparent; color:var(--dim);
+    font-size:12.5px; font-weight:600; padding:8px 0; border-radius:var(--r-sm); font-family:inherit;
+    transition:color .25s;
+  }
+  nav button.on{color:var(--txt)}
+
+  /* ---------- 翻页区 ---------- */
+  .deck{position:relative; flex:1 1 auto; overflow:hidden; touch-action:pan-y}
+  .page{
+    position:absolute; inset:0; overflow-y:auto; overscroll-behavior:contain;
+    padding:2px 14px calc(22px + env(safe-area-inset-bottom));
+    transition:transform .42s cubic-bezier(.22,.61,.36,1), opacity .34s ease;
+    will-change:transform,opacity;
+    -webkit-overflow-scrolling:touch;
+  }
+  .page::-webkit-scrollbar{width:0}
+  .page:not(.on){opacity:.25; pointer-events:none}
+
+  /* ---------- 卡片 ---------- */
+  .card{
+    background:linear-gradient(180deg,var(--card),var(--bg2));
+    border:1px solid var(--line); border-radius:var(--r); padding:14px; margin-bottom:12px;
+    transition:background .3s, border-color .3s;
+  }
+  .card h3{margin:0 0 10px; font-size:13px; font-weight:650; color:var(--txt); display:flex; align-items:center; gap:8px}
+  .card h3 .bar{width:3px;height:14px;border-radius:999px;background:linear-gradient(var(--acc),var(--acc2))}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:0; padding-bottom:2px}
+  .row .k{color:var(--dim); font-size:12.5px}
+  .row .v{font-size:13px; font-weight:600; text-align:right; word-break:break-all}
+
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px}
+  .stat{
+    background:var(--stat-bg);
+    border:1px solid var(--stat-bd); border-radius:var(--r); padding:14px 12px;
+  }
+  .stat .n{font-size:26px; font-weight:750; letter-spacing:.5px; line-height:1.1;
+    background:linear-gradient(120deg,var(--stat-g1),var(--stat-g2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .stat .t{font-size:11.5px; color:var(--dim); margin-top:4px}
+
+  .desc{font-size:12.5px; color:var(--txt); background:var(--desc-bg); border:1px dashed var(--line);
+    border-radius:var(--r-md); padding:10px 12px; word-break:break-all}
+
+  /* ---------- 控件 ---------- */
+  .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:4px}
+  button.btn{
+    flex:1 1 0; min-width:110px; font-family:inherit; font-size:13px; font-weight:650;
+    padding:11px 14px; border-radius:var(--r-md); border:1px solid var(--line);
+    background:var(--card2); color:var(--txt); transition:transform .12s, filter .2s;
+  }
+  button.btn:active{transform:scale(.97)}
+  button.btn.primary{
+    background:linear-gradient(140deg,var(--acc),var(--acc2)); color:var(--on-acc); border-color:transparent;
+    box-shadow:0 8px 22px -14px var(--acc);
+  }
+  button.btn.ghost{background:transparent}
+  button.btn.danger{color:var(--danger); border-color:color-mix(in srgb, var(--danger) 35%, transparent); background:color-mix(in srgb, var(--danger) 10%, transparent)}
+  button.btn[disabled]{opacity:.45}
+
+  label.f{display:block; margin-bottom:12px}
+  label.f .lb{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px}
+  label.f .lb b{font-size:12.5px; font-weight:620; color:var(--txt)}
+  label.f .lb i{font-size:11px; color:var(--dim); font-style:normal}
+  input[type=text], input[type=number], textarea{
+    width:100%; background:var(--input-bg); color:var(--txt); border:1px solid var(--line);
+    border-radius:var(--r-md); padding:11px 12px; font-family:inherit; font-size:13.5px; outline:none;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  input:focus, textarea:focus{border-color:color-mix(in srgb, var(--acc) 60%, transparent); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 12%, transparent)}
+  textarea{resize:vertical; font-family:ui-monospace,"Cascadia Code",Menlo,monospace; font-size:12.5px; line-height:1.55}
+  .ta-lg{min-height:44vh}
+  .seg{display:flex; gap:0; border:1px solid var(--line); border-radius:var(--r-md); overflow:hidden; background:var(--seg-bg)}
+  .seg button{
+    flex:1; border:0; background:transparent; color:var(--dim); font-family:inherit;
+    padding:10px 0; font-size:13px; font-weight:650; transition:background .2s,color .2s;
+  }
+  .seg button.on{background:var(--ind-bg); color:var(--txt)}
+  .hint{font-size:11.5px; color:var(--dim); line-height:1.65; margin:8px 0 0}
+  pre.out{
+    margin:10px 0 0; background:var(--pre-bg); border:1px solid var(--line); border-radius:var(--r-md);
+    padding:10px 12px; font-size:11.5px; line-height:1.6; color:var(--dim); max-height:34vh;
+    overflow:auto; white-space:pre-wrap; word-break:break-all; font-family:ui-monospace,Menlo,monospace;
+  }
+  pre.log{min-height:52vh; max-height:none}
+  .meter{display:flex; justify-content:space-between; font-size:11px; color:var(--dim); margin-top:6px}
+
+  /* ---------- 提示 ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:calc(26px + env(safe-area-inset-bottom)); transform:translate(-50%,20px);
+    background:var(--toast-bg); color:var(--txt); border:1px solid var(--ind-bd); border-radius:var(--r-md);
+    padding:10px 16px; font-size:12.5px; max-width:82vw; text-align:center;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:99;
+    box-shadow:0 12px 30px -18px rgba(0,0,0,.45);
+  }
+  #toast.on{opacity:1; transform:translate(-50%,0)}
+  #toast.err{border-color:color-mix(in srgb, var(--danger) 50%, transparent); color:var(--danger)}
+  .dots{display:flex; gap:6px; justify-content:center; margin:2px 0 10px}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:.25s}
+  .dots i.on{background:var(--acc); width:16px; border-radius:999px}
+
+  /* ---------- 备份列表 ---------- */
+  .bkrow{
+    display:flex; align-items:center; gap:10px; padding:10px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .bkrow:last-child{border-bottom:0}
+  .bkinfo{flex:1; min-width:0}
+  .bkinfo b{display:block; font-size:12.5px; font-weight:600; word-break:break-all; color:var(--txt)}
+  .bkinfo span{display:block; font-size:11px; color:var(--dim); margin-top:2px}
+  .bkact{display:flex; gap:6px; flex:0 0 auto}
+  button.mini{
+    font-family:inherit; font-size:11.5px; font-weight:650; padding:7px 11px; border-radius:var(--r-sm);
+    border:1px solid var(--line); background:var(--card2); color:var(--txt);
+  }
+  button.mini:active{transform:scale(.96)}
+  button.mini.danger{color:var(--danger); border-color:color-mix(in srgb, var(--danger) 35%, transparent); background:color-mix(in srgb, var(--danger) 10%, transparent)}
+  button.mini.go{border-color:var(--ind-bd); background:var(--ind-bg); color:var(--txt)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">清</div>
+  <div class="htxt">
+    <h1>定时清理 <span id="ver" style="font-weight:400;color:var(--dim);font-size:11px"></span></h1>
+    <p id="subdesc">正在读取模块状态…</p>
+  </div>
+  <button class="themebtn" id="btnTheme" title="主题">◐</button>
+  <div class="pid" id="pid">—</div>
+</header>
+
+<nav id="nav">
+  <div class="ind" id="ind"></div>
+  <button class="on" data-p="0">概览</button>
+  <button data-p="1">计划</button>
+  <button data-p="2">黑名单</button>
+  <button data-p="3">白名单</button>
+  <button data-p="4">备份</button>
+  <button data-p="5">日志</button>
+</nav>
+
+<div class="deck" id="deck">
+
+  <!-- ============ 0 概览 ============ -->
+  <section class="page on" id="p0">
+    <div class="stats">
+      <div class="stat"><div class="n" id="sFile">0</div><div class="t">今日已清 · 文件</div></div>
+      <div class="stat"><div class="n" id="sDir">0</div><div class="t">今日已清 · 文件夹</div></div>
+    </div>
+
+    <div class="card" id="pauseCard">
+      <h3><span class="bar"></span>清理开关</h3>
+      <div class="row"><span class="k">当前状态</span><span class="v" id="rPause">—</span></div>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn primary" id="btnPause">暂停清理</button>
+      </div>
+      <p class="hint">暂停后：定时清理、打开 APP 触发的清理都会跳过，日志轮转照常。<br>
+        不进 WebUI 也能切换：管理器里模块卡片 → <b>操作</b> 按钮点一下即暂停 / 再点恢复。</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>运行状态</h3>
+      <div class="row"><span class="k">定时进程 crond</span><span class="v" id="rCrond">—</span></div>
+      <div class="row"><span class="k">守护进程</span><span class="v" id="rDaemon">—</span></div>
+      <div class="row"><span class="k">定时规则</span><span class="v" id="rCron">—</span></div>
+      <div class="row"><span class="k">当前时间</span><span class="v" id="rNow">—</span></div>
+      <div class="row"><span class="k">日志大小</span><span class="v" id="rLog">—</span></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>模块播报</h3>
+      <div class="desc" id="desc">—</div>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn primary" id="btnRun">立即清理</button>
+        <button class="btn" id="btnRefresh">刷新状态</button>
+      </div>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn ghost" id="btnPreview">清理预览</button>
+        <button class="btn ghost" id="btnCheck">规则自检</button>
+      </div>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn ghost" id="btnAuto">自动匹配规则</button>
+        <button class="btn ghost" id="btnRestart">重建定时</button>
+      </div>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn ghost" id="btnClearAuto">清空自动规则</button>
+        <button class="btn ghost" id="btnClearAll">清空全部规则</button>
+      </div>
+      <pre class="out" id="toolOut" hidden></pre>
+      <div id="progWrap" hidden style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+          <span id="progLabel" style="opacity:.75">准备中…</span>
+          <span id="progTxt" style="font-variant-numeric:tabular-nums">0%</span>
+        </div>
+        <div style="height:6px;border-radius:3px;background:rgba(127,127,127,.22);overflow:hidden">
+          <div id="progBar" style="height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#22c55e);transition:width .25s ease"></div>
+        </div>
+      </div>
+      <p class="hint">「立即清理」= 直接跑一次 clear.sh，不动定时；<br>「重建定时」= 校验 config.ini 后重写 crond 规则并重启守护进程，会顺手清一次。<br>
+        「清理预览」= 只读列出会命中哪些路径，不删任何东西；<br>
+        「规则自检」= 查黑名单语法、白名单失效条目、危险路径、配置漂移；<br>
+        「自动匹配规则」= 按本机已装 APP 生成 auto_blacklist.txt，与手写规则合并生效。</p>
+    </div>
+  </section>
+
+  <!-- ============ 1 计划 ============ -->
+  <section class="page" id="p1">
+    <div class="card">
+      <h3><span class="bar"></span>执行频率</h3>
+      <label class="f">
+        <span class="lb"><b>minute · 每多少分钟</b><i>1 – 60</i></span>
+        <input type="number" id="iMinute" min="1" max="60" inputmode="numeric">
+      </label>
+      <label class="f">
+        <span class="lb"><b>what_time · 运行时段</b><i>如 1-23 / 7-23</i></span>
+        <input type="text" id="iTime" placeholder="1-23">
+      </label>
+      <label class="f" style="margin-bottom:0">
+        <span class="lb"><b>what_day · 每隔几天</b><i>1 – 31</i></span>
+        <input type="number" id="iDay" min="1" max="31" inputmode="numeric">
+      </label>
+      <p class="hint">crond 只认星期字段不认「每隔几天」，what_day 由守护进程自己判断，填 1 表示每天。</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>安全模式</h3>
+      <label class="f">
+        <span class="lb"><b>bigfile_auto_skip · 跳过大文件</b><i>关掉更激进</i></span>
+        <div class="seg" id="segSkip"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
+      </label>
+      <label class="f" style="margin-bottom:0">
+        <span class="lb"><b>bigfile_mb · 大文件阈值</b><i>单位 MB</i></span>
+        <input type="number" id="iMb" min="1" max="9999" inputmode="numeric">
+      </label>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>APP 监测清理</h3>
+      <label class="f">
+        <span class="lb"><b>clear_mod · 打开指定 APP 时清理</b><i></i></span>
+        <div class="seg" id="segMod"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
+      </label>
+      <label class="f">
+        <span class="lb"><b>clear_only_once · 每次只清一次</b><i></i></span>
+        <div class="seg" id="segOnce"><button data-v="n">否</button><button data-v="y">是</button></div>
+      </label>
+      <label class="f" style="margin-bottom:6px">
+        <span class="lb"><b>监测包名</b><i>一行一个</i></span>
+        <textarea id="iClear" rows="4" placeholder="bin.mt.plus"></textarea>
+      </label>
+      <div class="btns">
+        <button class="btn" id="btnSaveClear">保存包名</button>
+      </div>
+      <p class="hint">保存包名只写 config.ini 的 clear 段，需点下方「保存并应用」后守护进程才重启生效。</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>日志轮转</h3>
+      <label class="f">
+        <span class="lb"><b>log_auto · 自动轮转</b><i>每次清理前检查</i></span>
+        <div class="seg" id="segLogAuto"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
+      </label>
+      <label class="f">
+        <span class="lb"><b>log_keep_lines · 保留行数</b><i>20 – 100000</i></span>
+        <input type="number" id="iKeep" min="20" max="100000" inputmode="numeric">
+      </label>
+      <label class="f" style="margin-bottom:0">
+        <span class="lb"><b>log_max_kb · 大小上限</b><i>KB，8 – 1048576</i></span>
+        <input type="number" id="iMaxKb" min="8" max="1048576" inputmode="numeric">
+      </label>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn" id="btnSaveLog">保存轮转设置</button>
+      </div>
+      <p class="hint">超过任一阈值就裁剪：保留最近 N 行；若仍超过大小上限，再按字节裁尾。日志按截断原文件写入，正在追加的进程不会断。</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>写入</h3>
+      <div class="btns">
+        <button class="btn primary" id="btnApply">保存并应用</button>
+        <button class="btn ghost" id="btnReload">重新载入</button>
+      </div>
+      <pre class="out" id="applyOut" hidden></pre>
+    </div>
+  </section>
+
+  <!-- ============ 2 黑名单 ============ -->
+  <section class="page" id="p2">
+    <div class="card">
+      <h3><span class="bar"></span>黑名单 blacklist.txt</h3>
+      <textarea id="taBlack" class="ta-lg" spellcheck="false"></textarea>
+      <div class="meter"><span id="mBlack">—</span><span># 开头为注释</span></div>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn primary" id="btnSaveBlack">保存</button>
+        <button class="btn ghost" id="btnUndoBlack">撤销修改</button>
+        <button class="btn ghost" id="btnClearBlack">清空黑名单</button>
+      </div>
+      <p class="hint">通配符写在末尾：<br>/sdcard/test/* → /sdcard/test/&amp;*<br>目录结尾加 / 表示清空该目录内容，慎用 <b>/*</b>，重要路径先写进白名单。</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>自动扫描规则 auto_blacklist.txt</h3>
+      <div class="meter"><span id="mAuto">—</span><span>只读 · 与上面手写规则合并生效</span></div>
+      <textarea id="taAuto" class="ta-lg" spellcheck="false" readonly
+        style="opacity:.85;cursor:default"></textarea>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn ghost" id="btnReloadAuto">刷新</button>
+        <button class="btn ghost" id="btnClearAutoInPage">清空自动规则</button>
+      </div>
+      <p class="hint">由「自动匹配规则」按本机已装 APP 生成，不可直接编辑。<br>
+        这里的内容会自动叠加到手写黑名单上一起生效；想排除某个包，在 <b>auto_skip.txt</b> 里写包名。</p>
+    </div>
+  </section>
+
+  <!-- ============ 3 白名单 ============ -->
+  <section class="page" id="p3">
+    <div class="card">
+      <h3><span class="bar"></span>白名单 whitelist.txt</h3>
+      <textarea id="taWhite" class="ta-lg" spellcheck="false"></textarea>
+      <div class="meter"><span id="mWhite">—</span><span>命中即跳过</span></div>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn primary" id="btnSaveWhite">保存</button>
+        <button class="btn ghost" id="btnUndoWhite">撤销修改</button>
+        <button class="btn ghost" id="btnClearWhite">清空白名单</button>
+      </div>
+      <p class="hint">白名单优先级高于黑名单，支持通配符。误删过东西就先把上级目录写进来。</p>
+    </div>
+  </section>
+
+  <!-- ============ 4 备份 ============ -->
+  <section class="page" id="p4">
+    <div class="card">
+      <h3><span class="bar"></span>新建备份</h3>
+      <p class="hint" style="margin-top:0">打包 blacklist.txt、whitelist.txt、config.ini 三个文件，存到
+        /data/media/0/Android/RegularlyClean/backup/，文件名带时间戳。</p>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn primary" id="btnBackup">立即备份</button>
+        <button class="btn ghost" id="btnBkReload">刷新列表</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"></span>备份列表</h3>
+      <div id="bkList"><div class="hint">读取中…</div></div>
+      <p class="hint">恢复前会自动把当前配置另存为 <b>pre-restore-时间戳.tar.gz</b>，恢复后自动重建定时并重启守护。<br>
+        备份文件也可以用文件管理器拷走，换机时放回 backup 目录即可在这里导入。</p>
+      <pre class="out" id="bkOut" hidden></pre>
+    </div>
+  </section>
+
+  <!-- ============ 5 日志 ============ -->
+  <section class="page" id="p5">
+    <div class="card">
+      <h3><span class="bar"></span>运行日志 log.txt</h3>
+      <div class="meter"><span id="logMeta">—</span><span id="logCfg">—</span></div>
+      <pre class="out log" id="logBox">点「刷新」读取最近 300 行…</pre>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn" id="btnLog">刷新</button>
+        <button class="btn" id="btnRotate">按阈值轮转</button>
+        <button class="btn ghost" id="btnLogMore">近 1000 行</button>
+        <button class="btn danger" id="btnLogClear">清空日志</button>
+      </div>
+      <p class="hint">日志写在 /data/media/0/Android/RegularlyClean/log.txt，清空只截断该文件。</p>
+    </div>
+  </section>
+
+</div>
+
+<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var MOD = "/data/adb/modules/RegularlyClean";
+  var W   = MOD + "/webroot/webui.sh";
+  var page = 0, PAGES = 6;
+  var deck = document.getElementById("deck");
+  var pages = [].slice.call(document.querySelectorAll(".page"));
+  var navBtns = [].slice.call(document.querySelectorAll("#nav button"));
+  var dots = [].slice.call(document.querySelectorAll("#dots i"));
+  var state = {};
+
+  /* ---------------- 主题（自动跟随系统 / 手动日间 / 夜间） ---------------- */
+  var THEME_KEY = "rc_theme_v1";
+  var mql = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  function themeGet(){ try{ return localStorage.getItem(THEME_KEY) || "auto"; }catch(e){ return "auto"; } }
+  function themeSet(v){ try{ localStorage.setItem(THEME_KEY, v); }catch(e){} }
+  function applyTheme(mode){
+    var light = mode === "light" || (mode === "auto" && mql && mql.matches);
+    document.documentElement.classList.toggle("light", !!light);
+    var btn = document.getElementById("btnTheme");
+    if(btn){
+      btn.textContent = mode === "auto" ? "◐" : (mode === "light" ? "☀" : "☾");
+      btn.title = "主题：" + (mode === "auto" ? "跟随系统" : mode === "light" ? "日间" : "夜间") + "（点击切换）";
+    }
+  }
+  var themeMode = themeGet();
+  applyTheme(themeMode);
+  document.getElementById("btnTheme").addEventListener("click", function(){
+    themeMode = themeMode === "auto" ? "light" : (themeMode === "light" ? "dark" : "auto");
+    themeSet(themeMode);
+    applyTheme(themeMode);
+    toast(themeMode === "auto" ? "主题：跟随系统" : (themeMode === "light" ? "主题：日间" : "主题：夜间"));
+  });
+  if(mql){
+    var onScheme = function(){ if(themeMode === "auto") applyTheme("auto"); };
+    if(mql.addEventListener) mql.addEventListener("change", onScheme);
+    else if(mql.addListener) mql.addListener(onScheme);
+  }
+
+  /* ---------------- root 桥 ---------------- */
+  function ex(cmd){
+    return new Promise(function(resolve){
+      if (typeof ksu === "undefined" || !ksu.exec){
+        resolve({errno:-1, stdout:"", stderr:"WebUI 桥不可用（请从 KSU/APatch 管理器打开）"});
+        return;
+      }
+      var cb = "__rcb" + Date.now() + Math.floor(Math.random()*1e6);
+      window[cb] = function(errno, stdout, stderr){
+        try{ delete window[cb]; }catch(e){}
+        resolve({errno:errno, stdout:stdout||"", stderr:stderr||""});
+      };
+      try{ ksu.exec(cmd, "{}", cb); }
+      catch(e){ try{ delete window[cb]; }catch(_){ } resolve({errno:-1, stdout:"", stderr:String(e)}); }
+    });
+  }
+  function wsh(args){ return ex("sh " + W + " " + args); }
+
+  /* ---------------- 小工具 ---------------- */
+  var toastT = null;
+  function toast(msg, isErr){
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = "on" + (isErr ? " err" : "");
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.className = ""; }, 2600);
+  }
+  function setText(id, v){ var e = document.getElementById(id); if(e) e.textContent = (v === "" || v == null) ? "—" : v; }
+  function b64utf8(s){ return btoa(unescape(encodeURIComponent(s))); }
+  function busy(btn, on){
+    if(!btn) return;
+    if(on){ btn.dataset.t = btn.textContent; btn.textContent = "处理中…"; btn.disabled = true; }
+    else { if(btn.dataset.t) btn.textContent = btn.dataset.t; btn.disabled = false; }
+  }
+
+  /* ---------------- 翻页 ---------------- */
+  function render(){
+    pages.forEach(function(p, i){
+      var d = i - page;
+      p.style.transform = "translateX(" + (d * 102) + "%) scale(" + (d === 0 ? 1 : 0.94) + ")";
+      p.style.opacity = d === 0 ? 1 : 0.15;
+      p.classList.toggle("on", d === 0);
+      p.style.zIndex = d === 0 ? 2 : 1;
+    });
+    navBtns.forEach(function(b, i){ b.classList.toggle("on", i === page); });
+    dots.forEach(function(d, i){ d.classList.toggle("on", i === page); });
+    var ind = document.getElementById("ind");
+    ind.style.width = "calc((100% - 8px)/" + PAGES + ")";
+    ind.style.transform = "translateX(" + (page * 100) + "%)";
+    if(page === 0) loadStatus();
+    if(page === 4) loadBackups();
+    if(page === 5) loadLog(300);
+  }
+  function go(p){
+    p = Math.max(0, Math.min(PAGES - 1, p));
+    if(p === page) return;
+    page = p;
+    render();
+  }
+  navBtns.forEach(function(b){
+    b.addEventListener("click", function(){ go(parseInt(b.dataset.p, 10)); });
+  });
+
+  // 滑动翻页 + 左右方向键
+  var sx = 0, sy = 0, swiping = false;
+  deck.addEventListener("touchstart", function(e){
+    if(e.touches.length !== 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiping = true;
+  }, {passive:true});
+  deck.addEventListener("touchend", function(e){
+    if(!swiping) return; swiping = false;
+    var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if(Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) go(page + (dx < 0 ? 1 : -1));
+  }, {passive:true});
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight") go(page + 1);
+    if(e.key === "ArrowLeft") go(page - 1);
+  });
+
+  /* ---------------- 状态 ---------------- */
+  function parseKV(txt){
+    var o = {};
+    txt.split("\n").forEach(function(line){
+      var i = line.indexOf("=");
+      if(i > 0) o[line.slice(0, i)] = line.slice(i + 1);
+    });
+    return o;
+  }
+  function loadStatus(){
+    return wsh("status").then(function(r){
+      if(r.errno !== 0 && !r.stdout){ setText("subdesc", "读取失败：" + r.stderr); return; }
+      state = parseKV(r.stdout);
+      setText("sFile", state.today_file || "0");
+      setText("sDir", state.today_dir || "0");
+      setText("desc", state.desc || "—");
+      setText("ver", state.version || "");
+      setText("subdesc", state.desc || "模块运行中");
+      setText("rCrond", state.crond_pid ? "运行中 · " + state.crond_pid.trim() : "未运行");
+      setText("rDaemon", state.daemon_pid ? "运行中 · " + state.daemon_pid.trim() : "未运行");
+      setText("rCron", state.cron || "未设置");
+      setText("rNow", state.now || "—");
+      var ls = parseInt(state.log_size || "0", 10);
+      setText("rLog", ls > 1024 ? (ls / 1024).toFixed(1) + " KB" : ls + " B");
+      var paused = state.paused === "1";
+      setText("rPause", paused ? ("已暂停" + (state.pause_at ? " · " + state.pause_at : "")) : "运行中");
+      var pbtn = document.getElementById("btnPause");
+      pbtn.textContent = paused ? "恢复清理" : "暂停清理";
+      pbtn.className = "btn " + (paused ? "primary" : "danger");
+      if(paused){
+        setText("pid", "已暂停");
+        document.getElementById("pid").style.color = "var(--warn)";
+      }else{
+        setText("pid", state.disabled === "1" ? "模块已禁用" : "运行中");
+        document.getElementById("pid").style.color = state.disabled === "1" ? "var(--warn)" : "var(--dim)";
+      }
+      fillPlan(state);
+    });
+  }
+
+  /* ---------------- 计划页 ---------------- */
+  var segVal = {skip:"n", mod:"y", once:"n", logauto:"y"};
+  function segSet(segId, v){
+    [].slice.call(document.getElementById(segId).children).forEach(function(b){
+      b.classList.toggle("on", b.dataset.v === v);
+    });
+  }
+  function segBind(segId, key, val){
+    var box = document.getElementById(segId);
+    [].slice.call(box.children).forEach(function(b){
+      b.addEventListener("click", function(){ val[key] = b.dataset.v; segSet(segId, b.dataset.v); });
+    });
+  }
+  segBind("segSkip", "skip", segVal);
+  segBind("segMod", "mod", segVal);
+  segBind("segOnce", "once", segVal);
+  segBind("segLogAuto", "logauto", segVal);
+
+  function fillPlan(s){
+    document.getElementById("iMinute").value = s.minute || "";
+    document.getElementById("iTime").value   = s.what_time || "";
+    document.getElementById("iDay").value    = s.what_day || "";
+    document.getElementById("iMb").value     = s.bigfile_mb || "";
+    segVal.skip = s.bigfile_auto_skip === "y" ? "y" : "n";
+    segVal.mod  = s.clear_mod === "y" ? "y" : "n";
+    segVal.once = s.clear_only_once === "y" ? "y" : "n";
+    segSet("segSkip", segVal.skip); segSet("segMod", segVal.mod); segSet("segOnce", segVal.once);
+    segVal.logauto = s.log_auto === "n" ? "n" : "y";
+    segSet("segLogAuto", segVal.logauto);
+    document.getElementById("iKeep").value = s.log_keep_lines || "500";
+    document.getElementById("iMaxKb").value = s.log_max_kb || "512";
+    wsh("get clearlist").then(function(r){
+      if(r.errno === 0) document.getElementById("iClear").value = r.stdout.replace(/\s+$/, "");
+    });
+  }
+
+  function setconf(k, v){
+    return wsh("setconf " + k + " '" + String(v).replace(/'/g, "") + "'").then(function(r){
+      if(r.errno !== 0) throw new Error(k + " 写入失败：" + (r.stderr || r.stdout).trim());
+      return r;
+    });
+  }
+
+  async function upload(name, text){
+    var b = b64utf8(text);
+    var r = await wsh("stage-reset");
+    if(r.errno !== 0) throw new Error("暂存失败：" + r.stderr.trim());
+    for(var i = 0; i < b.length; i += 6000){
+      r = await wsh("stage-add '" + b.slice(i, i + 6000) + "'");
+      if(r.errno !== 0) throw new Error("写入失败：" + (r.stderr || "").trim());
+    }
+    r = await wsh("stage-commit " + name);
+    if(r.errno !== 0) throw new Error("提交失败：" + (r.stderr || "").trim());
+  }
+
+  document.getElementById("btnApply").addEventListener("click", async function(){
+    var btn = this;
+    var minute = document.getElementById("iMinute").value.trim();
+    var time   = document.getElementById("iTime").value.trim();
+    var day    = document.getElementById("iDay").value.trim();
+    var mb     = document.getElementById("iMb").value.trim();
+    if(!/^\d{1,2}$/.test(minute) || +minute < 1 || +minute > 60) return toast("minute 需要 1–60", true);
+    if(!/^(\d{1,2}-\d{1,2}|\d{1,2}|\*)$/.test(time))           return toast("what_time 格式如 1-23", true);
+    if(day !== "" && (!/^\d{1,2}$/.test(day) || +day < 1 || +day > 31)) return toast("what_day 需要 1–31", true);
+    if(mb !== "" && (!/^\d{1,4}$/.test(mb) || +mb < 1))          return toast("bigfile_mb 需要正整数", true);
+    busy(btn, true);
+    try{
+      await setconf("minute", minute);
+      await setconf("what_time", time);
+      await setconf("what_day", day === "" ? "" : day);
+      await setconf("bigfile_auto_skip", segVal.skip);
+      await setconf("bigfile_mb", mb === "" ? "20" : mb);
+      await setconf("clear_mod", segVal.mod);
+      await setconf("clear_only_once", segVal.once);
+      var r = await wsh("apply");
+      var out = document.getElementById("applyOut");
+      out.hidden = false;
+      out.textContent = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      toast(r.errno === 0 ? "已应用，定时已重建" : "应用返回异常，请看输出", r.errno !== 0);
+      await loadStatus();
+    }catch(e){ toast(String(e.message || e), true); }
+    busy(btn, false);
+  });
+
+  document.getElementById("btnSaveClear").addEventListener("click", async function(){
+    var btn = this;
+    var txt = document.getElementById("iClear").value;
+    var lines = txt.split("\n").map(function(x){ return x.trim(); }).filter(function(x){ return x.length > 0; });
+    if(!lines.length) return toast("包名不能为空", true);
+    busy(btn, true);
+    try{
+      await upload("clearlist", lines.join("\n"));
+      toast("包名已保存，点「保存并应用」生效");
+    }catch(e){ toast(String(e.message || e), true); }
+    busy(btn, false);
+  });
+
+  /* ---------------- 暂停 / 恢复 ---------------- */
+  document.getElementById("btnPause").addEventListener("click", function(){
+    var btn = this, paused = state.paused === "1";
+    busy(btn, true);
+    wsh(paused ? "resume" : "pause").then(function(r){
+      toast(r.errno === 0 ? (paused ? "已恢复清理" : "已暂停清理") : "切换失败", r.errno !== 0);
+      busy(btn, false);
+      loadStatus();
+    });
+  });
+
+  /* ---------------- 日志轮转设置 ---------------- */
+  document.getElementById("btnSaveLog").addEventListener("click", async function(){
+    var btn = this;
+    var keep = document.getElementById("iKeep").value.trim();
+    var maxkb = document.getElementById("iMaxKb").value.trim();
+    if(!/^\d{1,6}$/.test(keep) || +keep < 20 || +keep > 100000) return toast("保留行数需 20–100000", true);
+    if(!/^\d{1,7}$/.test(maxkb) || +maxkb < 8) return toast("大小上限需 ≥ 8 KB", true);
+    busy(btn, true);
+    try{
+      await setconf("log_auto", segVal.logauto);
+      await setconf("log_keep_lines", keep);
+      await setconf("log_max_kb", maxkb);
+      toast("轮转设置已保存");
+      await loadStatus();
+    }catch(e){ toast(String(e.message || e), true); }
+    busy(btn, false);
+  });
+
+  /* ---------------- 黑/白名单 ---------------- */
+  var cache = {black:"", white:""};
+  function loadList(kind){
+    return wsh("get " + kind).then(function(r){
+      if(r.errno !== 0) return toast("读取失败：" + r.stderr.trim(), true);
+      cache[kind] = r.stdout;
+      var ta = document.getElementById(kind === "black" ? "taBlack" : "taWhite");
+      ta.value = r.stdout;
+      var n = r.stdout.split("\n").filter(function(l){ return l.trim() && l.trim()[0] !== "#"; }).length;
+      setText(kind === "black" ? "mBlack" : "mWhite", n + " 条有效规则 · " + r.stdout.length + " 字符");
+    });
+  }
+
+  /* 自动扫描规则只读展示（2026-11-30 新增） */
+  function loadAuto(){
+    return wsh("get auto").then(function(r){
+      var ta = document.getElementById("taAuto");
+      if(!ta) return;
+      if(r.errno !== 0){
+        ta.value = "";
+        setText("mAuto", "读取失败");
+        return;
+      }
+      var txt = r.stdout || "";
+      ta.value = txt;
+      var n = txt.split("\n").filter(function(l){ return l.trim() && l.trim()[0] !== "#"; }).length;
+      setText("mAuto", n === 0
+        ? "暂无自动规则（点「自动匹配规则」生成）"
+        : n + " 条自动规则 · " + txt.length + " 字符");
+    });
+  }
+  var btnReloadAuto = document.getElementById("btnReloadAuto");
+  if(btnReloadAuto) btnReloadAuto.addEventListener("click", function(){
+    loadAuto().then(function(){ toast("已刷新自动规则"); });
+  });
+  var btnClearAutoInPage = document.getElementById("btnClearAutoInPage");
+  if(btnClearAutoInPage) btnClearAutoInPage.addEventListener("click", function(){
+    if(!confirm("将清空自动扫描规则 auto_blacklist.txt。\n\n清空前会自动备份，可在「备份」页恢复。\n手写黑名单不受影响。\n\n确定继续？")) return;
+    busy(btnClearAutoInPage, true);
+    wsh("clear-rules auto").then(function(r){
+      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      toast(r.errno === 0 ? "自动规则已清空" : "清空失败", r.errno !== 0);
+      busy(btnClearAutoInPage, false);
+      if(r.errno === 0){ loadAuto(); loadStatus(); }
+    });
+  });
+  document.getElementById("btnSaveBlack").addEventListener("click", function(){
+    var btn = this, txt = document.getElementById("taBlack").value;
+    if(!txt.trim()) return toast("内容为空，已拒绝", true);
+    busy(btn, true);
+    upload("black", txt).then(function(){ toast("黑名单已保存"); loadList("black"); })
+      .catch(function(e){ toast(String(e.message || e), true); }).then(function(){ busy(btn, false); });
+  });
+  document.getElementById("btnSaveWhite").addEventListener("click", function(){
+    var btn = this, txt = document.getElementById("taWhite").value;
+    if(!txt.trim()) return toast("内容为空，已拒绝", true);
+    busy(btn, true);
+    upload("white", txt).then(function(){ toast("白名单已保存"); loadList("white"); })
+      .catch(function(e){ toast(String(e.message || e), true); }).then(function(){ busy(btn, false); });
+  });
+  document.getElementById("btnUndoBlack").addEventListener("click", function(){
+    document.getElementById("taBlack").value = cache.black; toast("已还原");
+  });
+  document.getElementById("btnUndoWhite").addEventListener("click", function(){
+    document.getElementById("taWhite").value = cache.white; toast("已还原");
+  });
+
+  /* ---------------- 备份 ---------------- */
+  function fmtSize(n){ n = parseInt(n || "0", 10); return n > 1024 ? (n / 1024).toFixed(1) + " KB" : n + " B"; }
+  function loadBackups(){
+    var box = document.getElementById("bkList");
+    wsh("backups").then(function(r){
+      var lines = (r.stdout || "").split("\n").map(function(x){ return x.trim(); }).filter(function(x){ return x.length; });
+      box.innerHTML = "";
+      if(!lines.length){
+        var d = document.createElement("div");
+        d.className = "hint";
+        d.textContent = "还没有备份，点上面「立即备份」生成一份。";
+        box.appendChild(d);
+        return;
+      }
+      lines.forEach(function(line){
+        var p = line.split("|");
+        var name = p[0], size = p[1], tm = p[2] || "";
+        var row = document.createElement("div"); row.className = "bkrow";
+        var info = document.createElement("div"); info.className = "bkinfo";
+        var b = document.createElement("b"); b.textContent = name;
+        var sp = document.createElement("span"); sp.textContent = fmtSize(size) + (tm ? " · " + tm : "");
+        info.appendChild(b); info.appendChild(sp);
+        var act = document.createElement("div"); act.className = "bkact";
+        var go = document.createElement("button"); go.className = "mini go"; go.textContent = "恢复";
+        var del = document.createElement("button"); del.className = "mini danger"; del.textContent = "删除";
+        go.addEventListener("click", function(){ doRestore(name, go); });
+        del.addEventListener("click", function(){ doDelete(name); });
+        act.appendChild(go); act.appendChild(del);
+        row.appendChild(info); row.appendChild(act);
+        box.appendChild(row);
+      });
+    });
+  }
+  function doRestore(name, btn){
+    if(!confirm("用「" + name + "」覆盖当前黑名单 / 白名单 / 配置？\n当前配置会先自动备份一份。")) return;
+    busy(btn, true);
+    var out = document.getElementById("bkOut");
+    wsh("restore '" + name + "'").then(function(r){
+      out.hidden = false;
+      out.textContent = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      toast(r.errno === 0 ? "已恢复并重建定时" : "恢复失败，见输出", r.errno !== 0);
+      loadBackups(); loadStatus(); loadList("black"); loadList("white");
+      busy(btn, false);
+    });
+  }
+  function doDelete(name){
+    if(!confirm("删除备份「" + name + "」？此操作不可撤销。")) return;
+    wsh("delbackup '" + name + "'").then(function(r){
+      toast(r.errno === 0 ? "已删除" : "删除失败", r.errno !== 0);
+      loadBackups();
+    });
+  }
+  document.getElementById("btnBackup").addEventListener("click", function(){
+    var btn = this; busy(btn, true);
+    wsh("backup").then(function(r){
+      if(r.errno === 0) toast("已备份：" + (r.stdout || "").split("|")[0]);
+      else toast("备份失败：" + (r.stderr || "").trim(), true);
+      loadBackups(); busy(btn, false);
+    });
+  });
+  document.getElementById("btnBkReload").addEventListener("click", function(){ loadBackups(); toast("已刷新"); });
+
+  /* ---------------- 日志 ---------------- */
+  function loadLog(n){
+    var box = document.getElementById("logBox");
+    box.textContent = "读取中…";
+    wsh("get log " + (n || 300)).then(function(r){
+      box.textContent = r.stdout ? r.stdout : (r.stderr || "（日志为空）");
+      box.scrollTop = box.scrollHeight;
+      var sz = parseInt(state.log_size || "0", 10);
+      var ln = parseInt(state.log_lines || "0", 10);
+      setText("logMeta", "当前 " + (sz > 1024 ? (sz / 1024).toFixed(1) + " KB" : sz + " B") + " · " + ln + " 行");
+      setText("logCfg", "阈值 " + (state.log_keep_lines || "500") + " 行 / " + (state.log_max_kb || "512") + " KB · 自动轮转 " + (state.log_auto === "n" ? "关" : "开"));
+    });
+  }
+  document.getElementById("btnLog").addEventListener("click", function(){ loadStatus().then(function(){ loadLog(300); }); });
+  document.getElementById("btnRotate").addEventListener("click", function(){
+    var btn = this; busy(btn, true);
+    wsh("rotate").then(function(r){
+      var msg = (r.stdout || "").trim();
+      toast(r.errno === 0 ? (msg ? msg : "未超过阈值，无需轮转") : "轮转失败：" + (r.stderr || "").trim(), r.errno !== 0);
+      busy(btn, false);
+      loadStatus().then(function(){ loadLog(300); });
+    });
+  });
+  document.getElementById("btnLogMore").addEventListener("click", function(){ loadLog(1000); });
+  document.getElementById("btnLogClear").addEventListener("click", function(){
+    if(!confirm("清空 log.txt？此操作不可撤销。")) return;
+    wsh("clearlog").then(function(r){
+      toast(r.errno === 0 ? "日志已清空" : "清空失败", r.errno !== 0);
+      loadLog(300); loadStatus();
+    });
+  });
+
+  /* ---------------- 概览按钮 ---------------- */
+  document.getElementById("btnRefresh").addEventListener("click", function(){ loadStatus(); toast("已刷新"); });
+  document.getElementById("btnRun").addEventListener("click", function(){
+    var btn = this; busy(btn, true);
+    wsh("run").then(function(r){
+      toast(r.errno === 0 ? "已在后台执行一次清理" : "执行失败", r.errno !== 0);
+      setTimeout(loadStatus, 1500);
+      busy(btn, false);
+    });
+  });
+  document.getElementById("btnRestart").addEventListener("click", function(){
+    if(!confirm("将重建 crond 规则并重启守护进程，同时清理一次，继续？")) return;
+    var btn = this; busy(btn, true);
+    wsh("apply").then(function(r){
+      var out = document.getElementById("applyOut");
+      out.hidden = false;
+      out.textContent = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      toast(r.errno === 0 ? "已重建定时" : "返回异常，见输出", r.errno !== 0);
+      loadStatus();
+      busy(btn, false);
+    });
+  });
+  document.getElementById("btnReload").addEventListener("click", function(){ loadStatus(); loadList("black"); loadList("white"); loadAuto(); toast("已重新载入"); });
+
+  /* ---------------- 新增工具：预览 / 自检 / 自动规则 ---------------- */
+  function toolOut(text, isErr){
+    var o = document.getElementById("toolOut");
+    o.hidden = false;
+    o.textContent = text || "(无输出)";
+    o.style.color = isErr ? "var(--danger)" : "";
+  }
+  /* 进度条：解析脚本输出的 PROGRESS:<百分比>:<阶段名> 行 */
+  /* 延迟显示：800ms 内完成的快速操作不显示进度条，避免闪一下 */
+  var progShowTimer = null;
+  function progShow(){
+    if(progShowTimer) clearTimeout(progShowTimer);
+    progShowTimer = setTimeout(function(){
+      var w = document.getElementById("progWrap");
+      if(w) w.hidden = false;
+      progSet(0, "准备中…");
+    }, 800);
+  }
+  function progSet(pct, label){
+    var bar = document.getElementById("progBar");
+    var txt = document.getElementById("progTxt");
+    var lab = document.getElementById("progLabel");
+    if(bar) bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    if(txt) txt.textContent = Math.round(pct) + "%";
+    if(lab) lab.textContent = label || "";
+  }
+  function progHide(){
+    if(progShowTimer){ clearTimeout(progShowTimer); progShowTimer = null; }
+    var w = document.getElementById("progWrap");
+    if(w) w.hidden = true;
+  }
+  /* 把输出里的 PROGRESS 行抽出来更新进度条，其余行保留 */
+  function progParse(out){
+    var lines = String(out || "").split("\n");
+    var keep = [];
+    var last = 0, lastLabel = "";
+    for(var i = 0; i < lines.length; i++){
+      var m = /^PROGRESS:(\d+):(.*)$/.exec(lines[i]);
+      if(m){
+        last = parseInt(m[1], 10) || 0;
+        lastLabel = m[2] || "";
+        progSet(last, lastLabel);
+      } else {
+        keep.push(lines[i]);
+      }
+    }
+    return { text: keep.join("\n"), pct: last, label: lastLabel };
+  }
+
+
+  /* 后台任务通用执行器（2026-11-30 新增）
+     解决 ksu.exec 同步阻塞导致「点一下卡住、进度条不动」：
+     后端 start 型 action 立即返回，前端轮询 progress + status 两个文件。 */
+  function runBackground(btn, startArgs, statusArgs, okMsg, onDone){
+    busy(btn, true);
+    toolOut("执行中…");
+    /* 立即显示进度条，不等 800ms 延迟 */
+    if(progShowTimer){ clearTimeout(progShowTimer); progShowTimer = null; }
+    var pw = document.getElementById("progWrap");
+    if(pw) pw.hidden = false;
+    progSet(1, "正在启动…");
+
+    wsh(startArgs).then(function(r){
+      if(r.errno !== 0){
+        toolOut((r.stdout||"") + (r.stderr||""), true);
+        toast("启动失败", true);
+        busy(btn, false); progHide();
+        return;
+      }
+      var lastPct = 1;
+      var poll = setInterval(function(){
+        ex("cat /data/local/tmp/.rc_progress 2>/dev/null").then(function(p){
+          if(p && p.stdout){
+            var m = /^(\d+)\|(.*)$/m.exec(p.stdout);
+            if(m){
+              var pct = parseInt(m[1], 10) || 0;
+              if(pct >= lastPct){ lastPct = pct; progSet(pct, m[2] || ""); }
+            }
+          }
+        });
+        wsh(statusArgs).then(function(s){
+          var out = s.stdout || "";
+          var dm = /^DONE:(\d+)/m.exec(out);
+          if(dm){
+            clearInterval(poll);
+            var code = parseInt(dm[1], 10);
+            progSet(100, "完成");
+            var body = out.replace(/^DONE:\d+\s*/m, "").trim();
+            toolOut(body || "(无输出)", code !== 0);
+            toast(code === 0 ? okMsg : "执行失败，见下方输出", code !== 0);
+            busy(btn, false);
+            setTimeout(progHide, 600);
+            if(onDone) onDone(code);
+          }
+        });
+      }, 300);
+    });
+  }
+
+  var btnPreview = document.getElementById("btnPreview");
+  if(btnPreview) btnPreview.addEventListener("click", function(){
+    runBackground(this, "preview 200", "preview-status", "预览完成（未删除任何文件）");
+  });
+  var btnCheck = document.getElementById("btnCheck");
+  if(btnCheck) btnCheck.addEventListener("click", function(){
+    runBackground(this, "check", "check-status", "自检完成");
+  });
+  var btnAuto = document.getElementById("btnAuto");
+  if(btnAuto) btnAuto.addEventListener("click", function(){
+    if(!confirm("将扫描本机已安装应用，生成 auto_blacklist.txt（不改动你手写的 blacklist.txt）。\n已装 500+ 应用时约需 2-5 秒，继续？")) return;
+    runBackground(this, "autogen", "autogen-status", "自动规则已生成", function(code){
+      if(code === 0){ loadStatus(); loadAuto(); }
+    });
+  });
+
+  /* ---------------- 规则清空（2026-11-30 新增） ---------------- */
+  /* 清空前后端会先自动备份到 backup/pre-clear-时间戳.tar.gz，可在「备份」页恢复 */
+  function doClearRules(btn, what, label){
+    var msg = "将清空" + label + "。\n\n清空前会自动备份到 backup/ 目录，可在「备份」页恢复。\n确定继续？";
+    if(!confirm(msg)) return;
+    busy(btn, true);
+    toolOut("执行中…");
+    wsh("clear-rules " + what).then(function(r){
+      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      toolOut(out, r.errno !== 0);
+      toast(r.errno === 0 ? (label + "已清空") : "清空失败", r.errno !== 0);
+      busy(btn, false);
+      if(r.errno === 0){
+        loadStatus();
+        if(what === "black" || what === "all") loadList("black");
+        if(what === "white" || what === "all") loadList("white");
+        if(what === "auto" || what === "all") loadAuto();
+      }
+    });
+  }
+
+  var btnClearBlack = document.getElementById("btnClearBlack");
+  if(btnClearBlack) btnClearBlack.addEventListener("click", function(){
+    doClearRules(this, "black", "手写黑名单");
+  });
+  var btnClearWhite = document.getElementById("btnClearWhite");
+  if(btnClearWhite) btnClearWhite.addEventListener("click", function(){
+    doClearRules(this, "white", "白名单");
+  });
+  var btnClearAuto = document.getElementById("btnClearAuto");
+  if(btnClearAuto) btnClearAuto.addEventListener("click", function(){
+    doClearRules(this, "auto", "自动规则（下次点「自动匹配规则」会重建）");
+  });
+  var btnClearAll = document.getElementById("btnClearAll");
+  if(btnClearAll) btnClearAll.addEventListener("click", function(){
+    if(!confirm("将清空手写黑名单 + 白名单 + 自动规则三项。\n\n清空后清理模块将不再清理任何文件，直到你重新填写规则。\n清空前会自动备份，可在「备份」页恢复。\n\n确定继续？")) return;
+    busy(btnClearAll, true);
+    toolOut("执行中…");
+    wsh("clear-rules all").then(function(r){
+      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      toolOut(out, r.errno !== 0);
+      toast(r.errno === 0 ? "全部规则已清空" : "清空失败", r.errno !== 0);
+      busy(btnClearAll, false);
+      if(r.errno === 0){
+        loadStatus(); loadList("black"); loadList("white"); loadAuto();
+      }
+    });
+  });
+
+  /* ---------------- 启动 ---------------- */
+  render();
+  loadStatus();
+  loadList("black");
+  loadList("white");
+  loadAuto();
+  if(typeof ksu === "undefined"){
+    document.getElementById("subdesc").textContent = "未检测到 root 桥：请从 KernelSU / APatch 管理器内打开本页";
+  }
+})();
+</script>
+</body>
+</html>

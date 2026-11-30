@@ -1,0 +1,8 @@
+id=RegularlyClean
+name=定时清理
+version=7.3.0
+versionCode=2026113015
+author=焕晨HChen | 修改 Mari0us
+modifier=Mari0us
+description=CROND: [ 等待首次运行 · 可在 WebUI 点「立即清理」 ]
+updateJson=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/update.json
