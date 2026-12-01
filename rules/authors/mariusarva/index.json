@@ -5,49 +5,13 @@
   "desc": "小米 25113PN0EC / HyperOS 实机配置，规则按 APP 拆分",
   "common": {
     "name": "通用（不限 APP）",
-    "black": 65,
-    "white": 44
+    "black": 61,
+    "white": 45
   },
   "apps": [
     {
-      "pkg": "com.quark.clouddrive",
-      "name": "夸克网盘",
-      "black": 10,
-      "white": 0
-    },
-    {
-      "pkg": "com.tencent.mm",
-      "name": "微信",
-      "black": 7,
-      "white": 1
-    },
-    {
-      "pkg": "com.coolapk.market",
-      "name": "酷安",
-      "black": 4,
-      "white": 0
-    },
-    {
-      "pkg": "com.tencent.mobileqq",
-      "name": "QQ",
-      "black": 4,
-      "white": 4
-    },
-    {
-      "pkg": "com.larus.nova",
-      "name": "番茄小说",
-      "black": 3,
-      "white": 0
-    },
-    {
-      "pkg": "android",
-      "name": "系统 android 进程",
-      "black": 2,
-      "white": 0
-    },
-    {
       "pkg": ".um",
-      "name": "友盟 SDK",
+      "name": ".um",
       "black": 1,
       "white": 0
     },
@@ -55,6 +19,12 @@
       "pkg": "System",
       "name": "系统进程",
       "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "android",
+      "name": "系统 android 进程",
+      "black": 2,
       "white": 0
     },
     {
@@ -118,6 +88,12 @@
       "white": 1
     },
     {
+      "pkg": "com.android.thememanager",
+      "name": "com.android.thememanager",
+      "black": 0,
+      "white": 1
+    },
+    {
       "pkg": "com.autonavi.minimap",
       "name": "高德地图",
       "black": 1,
@@ -130,9 +106,21 @@
       "white": 0
     },
     {
+      "pkg": "com.coolapk.market",
+      "name": "酷安",
+      "black": 4,
+      "white": 0
+    },
+    {
       "pkg": "com.eg.android.AlipayGphone",
       "name": "支付宝",
       "black": 1,
+      "white": 0
+    },
+    {
+      "pkg": "com.larus.nova",
+      "name": "番茄小说",
+      "black": 3,
       "white": 0
     },
     {
@@ -154,10 +142,22 @@
       "white": 0
     },
     {
+      "pkg": "com.miui.cloudservice",
+      "name": "com.miui.cloudservice",
+      "black": 0,
+      "white": 1
+    },
+    {
       "pkg": "com.miui.core",
       "name": "MIUI 核心组件",
       "black": 1,
       "white": 0
+    },
+    {
+      "pkg": "com.miui.gallery",
+      "name": "com.miui.gallery",
+      "black": 0,
+      "white": 1
     },
     {
       "pkg": "com.miui.home",
@@ -190,6 +190,12 @@
       "white": 0
     },
     {
+      "pkg": "com.quark.clouddrive",
+      "name": "夸克网盘",
+      "black": 10,
+      "white": 0
+    },
+    {
       "pkg": "com.sdu.didi.psnger",
       "name": "滴滴出行",
       "black": 1,
@@ -200,6 +206,18 @@
       "name": "QQ邮箱",
       "black": 1,
       "white": 0
+    },
+    {
+      "pkg": "com.tencent.mm",
+      "name": "微信",
+      "black": 7,
+      "white": 1
+    },
+    {
+      "pkg": "com.tencent.mobileqq",
+      "name": "QQ",
+      "black": 3,
+      "white": 4
     },
     {
       "pkg": "com.tmri.app.main",
@@ -242,24 +260,6 @@
       "name": "Telegram",
       "black": 1,
       "white": 0
-    },
-    {
-      "pkg": "com.android.thememanager",
-      "name": "com.android.thememanager",
-      "black": 0,
-      "white": 1
-    },
-    {
-      "pkg": "com.miui.cloudservice",
-      "name": "com.miui.cloudservice",
-      "black": 0,
-      "white": 1
-    },
-    {
-      "pkg": "com.miui.gallery",
-      "name": "com.miui.gallery",
-      "black": 0,
-      "white": 1
     }
   ]
 }
