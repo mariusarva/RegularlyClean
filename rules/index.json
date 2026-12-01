@@ -8,7 +8,7 @@
       "device": "pudding",
       "blacklist": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt",
       "whitelist": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-whitelist.txt",
-      "black_count": 125,
+      "black_count": 123,
       "white_count": 56,
       "updated": "2026-12-01"
     },
