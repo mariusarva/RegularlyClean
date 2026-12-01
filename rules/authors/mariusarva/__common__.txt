@@ -1,7 +1,6 @@
 # ============================================================
-# RegularlyClean · 黑名单片段 · __common__
-# 共 65 条规则，来源 mariusarva 实机配置
-# 可单独下载，也可在 WebUI「规则集」页按 APP 勾选
+# RegularlyClean · mariusarva · 通用黑名单规则（不限 APP）
+# 由 tools/split-by-app.py 生成，勿手改
 # ============================================================
 /data/data/*/cache/&*
 /data/data/*/code_cache/&*
@@ -29,8 +28,6 @@
 /data/data/*/debug_log/&*
 /data/cache/&*
 /data/tombstones/&*
-/storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/nt_data/&*
-/storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/.guildtmp/&*
 /data/media/0/OSSLog/&*
 /data/media/0/logan/&*
 /data/media/0/umeng_cache/&*
@@ -66,5 +63,3 @@
 /storage/emulated/0/ByteDownload/&*
 /storage/emulated/0/Download/QuarkCloudDrive
 /storage/emulated/0/Download/DLManager
-/data/media/0/Android/RegularlyClean/*.bak
-/data/media/0/Android/RegularlyClean/*/*.bak
