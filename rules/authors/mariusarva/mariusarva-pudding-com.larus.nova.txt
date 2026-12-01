@@ -1,8 +1,0 @@
-# ============================================================
-# RegularlyClean · com.larus.nova · 黑名单
-# 来源: mariusarva · 机型 pudding
-# 导出: 2026-11-30 20:37
-# ============================================================
-/data/media/0/Android/data/com.larus.nova/cache/&*
-/data/data/com.larus.nova/small_emoji_res/&*
-/data/data/com.larus.nova/bbox_acc/&*
