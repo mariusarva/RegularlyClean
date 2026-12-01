@@ -1,0 +1,109 @@
+# ============================================================
+# RegularlyClean · 白名单（mariusarva）
+# 来源：mariusarva 的实机配置（Xiaomi 25113PN0EC / HyperOS）
+# 用途：WebUI「在线拉取」或 remote_rules.sh 下载使用
+# 个人数据目录 + OTA 关键目录，已去重
+# 更新时间：2026-11-30
+# ============================================================
+#=============================================================
+# RegularlyClean 白名单
+# 作用：与黑名单命中同一路径时跳过，属于最后一道保险
+# 匹配方式：精确路径匹配（不支持通配符），一行一个
+# 生成：2025-11-05  依据本机已安装应用实测
+#=============================================================
+#---------- 本模块自身文件 ----------
+/data/media/0/Android/RegularlyClean/*.txt
+/data/media/0/Android/RegularlyClean/*.ini
+/data/media/0/Android/RegularlyClean/*/*.sh
+/data/media/0/Android/RegularlyClean/module_path
+/data/media/0/Android/RegularlyClean/backup/
+#---------- 用户数据根目录 ----------
+/data/media/0/DCIM/
+/data/media/0/Pictures/
+/data/media/0/Movies/
+/data/media/0/Music/
+/data/media/0/Documents/
+/data/media/0/MIUI/
+/data/media/0/Download/
+/data/media/0/MT2/
+/data/media/0/Android/media/
+/data/media/0/Android/obb/
+/storage/emulated/0/DCIM/
+/storage/emulated/0/Pictures/
+/storage/emulated/0/Movies/
+/storage/emulated/0/Music/
+/storage/emulated/0/Documents/
+/storage/emulated/0/Download/
+/storage/emulated/0/Android/
+/storage/emulated/0/Android/data/
+/storage/emulated/0/Android/media/
+/storage/emulated/0/Android/obb/
+/sdcard/DCIM/
+/sdcard/Pictures/
+/sdcard/Movies/
+/sdcard/Music/
+/sdcard/Documents/
+/sdcard/Download/
+/sdcard/Android/
+/sdcard/Android/data/
+/sdcard/Android/media/
+/sdcard/Android/obb/
+#---------- 系统与模块 ----------
+/data/adb/
+/data/adb/modules/
+/data/adb/ksu/
+/data/media/0/Android/RegularlyClean/
+#---------- 高危目录保护（原模板曾误列为清理项）----------
+#---------- 相册与相机 ----------
+/data/media/0/DCIM/.globalTrash/
+#---------- 已安装应用的用户数据（防止被同路径规则波及）----------
+# 微信
+/data/media/0/Android/data/com.tencent.mm/MicroMsg/
+# QQ 聊天文件
+/data/media/0/Android/data/com.tencent.mobileqq/Tencent/
+# 主题与壁纸（清了会掉主题）
+/data/media/0/Android/data/com.android.thememanager/
+# 交管 12123
+/data/media/0/Android/data/com.tmri.app.main/
+# MT 管理器工作区
+/data/media/0/Android/data/bin.mt.plus/
+# 系统相册
+/data/media/0/Android/data/com.miui.gallery/
+# 录音机
+/data/media/0/Android/data/com.android.soundrecorder/
+# 数据备份
+#---------- 123 云盘 ----------
+#---------- 小米云服务 ----------
+/data/media/0/Android/data/com.miui.cloudservice/
+#---------- Eta 应用运行时保护（禁止清理）----------
+# eta.db.lck 是数据库锁文件，被删会导致 SQLite 连接被强制关闭，
+# App 随后触发库重建，历史会话丢失。2026-11-08 20:20 已实证。
+#---------- QQ 表情缓存保护（2026-11-27 定位）----------
+# 症状：收藏表情面板每次打开都要重新加载、加载慢
+# 原因：blacklist 的 /data/data/com.tencent.mobileqq/cache/&* 会清掉
+#       emoticon_builtin（内置表情包索引）、lottie（动效表情缓存）
+#       /data/media/0/Android/data/com.tencent.mobileqq/cache/&* 会清掉 tencent/ae/square
+#       清空后 QQ 必须重建表情缩略图与解码缓存，表现即"重新加载"
+/data/media/0/Android/data/com.tencent.mobileqq/cache/tencent
+/data/media/0/Android/data/com.tencent.mobileqq/cache/ae
+/data/media/0/Android/data/com.tencent.mobileqq/cache/square
+# /data/user/0 与 /data/data 是同一目录的不同路径，脚本按字面匹配，需分别列出
+# 模块自身目录（勿删）：被清会导致 WebUI 与脚本失效
+/data/adb/modules/RegularlyClean/
+# OTA / recovery 关键目录（2026-11-30 加）
+# 黑名单第 94 行 /data/cache/&* 会把这三个一并清掉，
+# 系统会重建但下次 OTA 更新可能因目录缺失报错，这里保下来。
+/data/cache/backup
+/data/cache/backup_stage
+/data/cache/recovery
+/storage/emulated/0/Android/RegularlyClean/
+
+# ---- 在线拉取记录 ----
+# 来源: https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-whitelist.txt
+# 时间: 2026-11-30 17:11
+# 模式: replace
+
+# ---- 下载记录 ----
+# 目标:  app:com.tencent.mm
+# 时间: 2026-11-30 21:10
+# 模式: merge
