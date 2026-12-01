@@ -176,8 +176,8 @@
 /storage/emulated/0/Download/QuarkCloudDrive
 /storage/emulated/0/Download/DLManager
 # 本模块自身备份残留
-/data/media/0/Android/RegularlyClean/*.bak
-/data/media/0/Android/RegularlyClean/*/*.bak
+# [2026-12-01 停用：模块自保已覆盖，规则多余] /data/media/0/Android/RegularlyClean/*.bak
+# [2026-12-01 停用：同上] /data/media/0/Android/RegularlyClean/*/*.bak
 
 # ---- 在线拉取记录 ----
 # 来源: https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt
