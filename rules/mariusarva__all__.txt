@@ -1,0 +1,186 @@
+# ============================================================
+# RegularlyClean · 黑名单（mariusarva）
+# 来源：mariusarva 的实机配置（Xiaomi 25113PN0EC / HyperOS）
+# 用途：WebUI「在线拉取」或 remote_rules.sh 下载使用
+# 只清理 cache / code_cache / 各类日志目录，不碰 files / databases / shared_prefs
+# 更新时间：2026-11-30
+# ============================================================
+#=============================================================
+# RegularlyClean 黑名单
+# 生成时间：2025-11-05
+# 生成依据：本机 138 个用户应用 + 358 个系统应用实测目录扫描
+#-------------------------------------------------------------
+# 语法说明：
+#   行尾 /&*   = 清理该目录下的全部内容
+#   行中 *     = 任意名称，可多层匹配
+#   例：/data/data/*/cache/&*
+#   #开头为注释，空行忽略，未列出的路径一律不动
+#-------------------------------------------------------------
+# 本次优化要点：
+#  1. 清除 33 个未安装应用的死规则（原 703 行 -> 现 ~90 行）
+#  2. 修复原模板 /data/media/0/Android/data/&*/cache/ 写法失效
+#     （&* 只能用在行尾，放中间不生效，导致外部缓存长期清不到）
+#  3. 新增 WebView / 贴图 / 日志 / 崩溃类通用通配，覆盖所有已装应用
+#  4. 剔除原模板里会误删用户数据的条目：
+#     /data/media/0/AMap（高德离线地图）、/Recordings（录音）
+#     /TWRP（TWRP 备份）、/DCIM/100ANDRO（照片）、/sdcard/Fonts（字体）
+#     以及 /data/media/0/data、/cmb、/alipay 等高风险整目录
+#  5. 剔除 4 条无效的“/data/.*”型通配（.* 不会被展开，且可能误伤）
+#=============================================================
+#---------- 一、通用缓存：覆盖所有已安装与将来安装的应用 ----------
+/data/data/*/cache/&*
+/data/data/*/code_cache/&*
+/data/user/0/*/cache/&*
+/data/user/0/*/code_cache/&*
+/data/user_de/0/*/cache/&*
+/data/user_de/0/*/code_cache/&*
+# 外部数据区缓存（第二存储）—— 按本机实测逐个列出，不写全通配
+# 刻意不列入 com.miui.gallery（相册缩略图 121M），避免打开相册重建卡顿
+# 实测可释放：小米云备份 232M、Telegram 75M、语音助手 22M
+/data/media/0/Android/data/com.miui.cloudbackup/cache/&*
+/data/media/0/Android/data/org.telegram.messenger.web/cache/&*
+/data/media/0/Android/data/com.miui.voiceassist/cache/&*
+/data/media/0/Android/data/li.songe.gkd.plus/cache/&*
+/data/media/0/Android/data/com.miui.home/cache/&*
+/data/media/0/Android/data/com.tmri.app.main/cache/&*
+/data/media/0/Android/data/com.miui.securitycenter/cache/&*
+/data/media/0/Android/data/com.android.browser/cache/&*
+/data/media/0/Android/data/com.android.fileexplorer/cache/&*
+/data/media/0/Android/data/com.xiaomi.smarthome/cache/&*
+/data/media/0/Android/data/com.tencent.mm/cache/&*
+/data/media/0/Android/data/com.larus.nova/cache/&*
+/data/media/0/Android/data/com.miui.player/cache/&*
+/data/media/0/Android/data/com.eg.android.AlipayGphone/cache/&*
+/data/media/0/Android/data/com.miui.notes/cache/&*
+/data/media/0/Android/data/com.xiaomi.aicr/cache/&*
+/data/media/0/Android/data/com.quark.clouddrive/cache/&*
+# [2026-11-27 停用：会清掉 tencent/ae/square，导致表情每次重新加载] /data/media/0/Android/data/com.tencent.mobileqq/cache/&*
+/data/media/0/Android/data/cn.ninebot.ninebot/cache/&*
+/data/media/0/Android/data/com.miui.carlink/cache/&*
+/data/media/0/Android/data/com.tencent.androidqqmail/cache/&*
+/data/media/0/Android/data/com.bytedance.android.doubaoime/cache/&*
+/data/media/0/Android/data/com.miui.core/cache/&*
+/data/media/0/Android/data/com.xiaofeiji.app.disk/cache/&*
+/data/media/0/Android/data/com.xiaomi.finddevice/cache/&*
+/data/media/0/Android/data/com.android.calendar/cache/&*
+/data/media/0/Android/data/com.android.contacts/cache/&*
+/data/media/0/Android/data/com.android.deskclock/cache/&*
+/data/media/0/Android/data/com.android.mms/cache/&*
+/data/media/0/Android/data/com.android.soundrecorder/cache/&*
+/data/media/0/Android/data/bin.mt.plus/cache/&*
+/data/media/0/Android/data/bin.mt.plus.canary/cache/&*
+/data/media/0/Android/data/com.autonavi.minimap/cache/&*
+/data/media/0/Android/data/com.mipay.wallet/cache/&*
+/data/media/0/Android/media/*/cache/&*
+# WebView 内核缓存（只清渲染缓存，保留 Cookie 与登录态）
+/data/data/*/app_webview/*/GPUCache/&*
+/data/data/*/app_webview/*/Cache/&*
+/data/data/*/app_webview/*/Code Cache/&*
+/data/data/*/app_webview/*/Service Worker/CacheStorage/&*
+/data/data/*/app_webview/*/Service Worker/ScriptCache/&*
+/data/data/*/app_webviewcache/&*
+/storage/emulated/0/com.miui.voiceassist
+# 贴图 / Flutter / 缓存目录
+/data/data/*/app_textures/&*
+/data/data/*/app_flutter/&*
+# 加固 / 崩溃 / 日志类目录
+/data/data/*/app_turingdfp/&*
+/data/data/*/app_bugly/&*
+/data/data/*/app_crash/&*
+/data/data/*/crashsdk/&*
+/data/data/*/exception/&*
+/data/data/*/app_log/&*
+/data/data/*/logs/&*
+/data/data/*/debug_log/&*
+#---------- 二、系统级 ----------
+/data/cache/&*
+/data/data/android/cache/&*
+/data/data/android/code_cache/&*
+/data/tombstones/&*
+#---------- 三、微信 com.tencent.mm ----------
+/data/user_de/0/com.tencent.mm/code_cache/&*
+/data/data/com.tencent.mm/app_webviewcache/&*
+/data/data/com.tencent.mm/app_wv_reserved_space_shinker/&*
+/data/data/com.tencent.mm/MicroMsg/webview_tmpl/&*
+/data/data/com.tencent.mm/files/xlog/&*
+/data/media/0/Android/data/com.tencent.mm/MicroMsg/xlog/&*
+#---------- 四、QQ com.tencent.mobileqq ----------
+/data/user_de/0/com.tencent.mobileqq/code_cache/&*
+# [2026-11-27 停用：会清掉 emoticon_builtin/lottie，导致表情每次重新加载] /data/data/com.tencent.mobileqq/cache/&*
+/data/data/com.tencent.mobileqq/code_cache/&*
+/data/data/com.tencent.mobileqq/app_crashrecord/&*
+# [2026-11-27 停用：会清掉 tencent/ae/square，导致表情每次重新加载] /data/media/0/Android/data/com.tencent.mobileqq/cache/&*
+# [2026-12-01 停用：与白名单 Tencent/ 冲突，会清掉 QQ 接收文件元数据] /data/media/0/Android/data/com.tencent.mobileqq/files/tencent/msflogs/&*
+# [2026-12-01 停用：同上，QQfile_recv 是接收文件目录] /storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/nt_data/&*
+# [2026-12-01 停用：同上] /storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/.guildtmp/&*
+#---------- 五、夸克网盘 com.quark.clouddrive ----------
+/data/data/com.quark.clouddrive/app_u4_webview/&*
+/data/data/com.quark.clouddrive/app_accs/&*
+/data/data/com.quark.clouddrive/app_efs/&*
+/data/data/com.quark.clouddrive/app_usync/&*
+/data/data/com.quark.clouddrive/app_jsi/&*
+/data/data/com.quark.clouddrive/apollo64/&*
+/data/data/com.quark.clouddrive/wa/&*
+/data/data/com.quark.clouddrive/crash/&*
+/data/data/com.quark.clouddrive/crashsdk/&*
+#---------- 六、豆包 com.larus.nova ----------
+/data/data/com.larus.nova/small_emoji_res/&*
+/data/data/com.larus.nova/bbox_acc/&*
+#---------- 七、Telegram org.telegram.messenger.web ----------
+#---------- 八、滴滴 com.sdu.didi.psnger ----------
+/data/data/com.sdu.didi.psnger/app_libs/&*
+#---------- 九、酷安 com.coolapk.market ----------
+/data/media/0/Android/data/com.coolapk.market/cache/&*
+/data/media/0/Android/data/com.coolapk.market/files/event/&*
+/data/media/0/Android/data/com.coolapk.market/files/eventUploading/&*
+/data/data/com.coolapk.market/cache/&*
+#---------- 十、第三方 SDK 日志与残留（与具体应用无关）----------
+/data/media/0/OSSLog/&*
+/data/media/0/logan/&*
+/data/media/0/umeng_cache/&*
+/data/media/0/msc/&*
+/data/media/0/apminsight/&*
+/data/media/0/supersdk/&*
+/data/media/0/CrowdSourceLog/&*
+/data/media/0/oua_classifier/&*
+/data/media/0/EEventSdk/&*
+/data/media/0/diag_logs/&*
+/data/media/0/ramdump/&*
+/data/media/0/sslCache/&*
+/data/media/0/INSTALLATION_NEW
+/data/media/0/.skvec
+/data/media/0/appupgrade/&*
+# 应用安装残留
+/data/media/0/Android/.Android_819ee91f8d8cc1bb/&*
+/data/media/0/Android/.Android_f0fcd2bde58f4ae8/&*
+/data/media/0/Android/653505bcb1f5e4c0c03ec31cf0e309a0
+/data/media/0/Android/.system_android_l2
+/data/media/0/Android/obj/&*
+/data/media/0/Android/.vy/&*
+/data/media/0/Android/data/.um/&*
+/data/media/0/Android/data/System/&*
+/data/media/0/5A968A4B377F25ED0A1FD3C67B0CEE31
+# 相册/相机临时文件
+/data/media/0/DCIM/.tmfs/&*
+/data/media/0/DCIM/.android/&*
+# sdcard 通用残留（实测当前为空，出现即清）
+/sdcard/com.miui.voiceassist/&*
+/sdcard/com.milink.service/&*
+/sdcard/.xlDownload/&*
+/sdcard/.UTSystemConfig/&*
+/sdcard/DkMiBrowserDemo/&*
+/sdcard/duilite/&*
+/sdcard/tbs/&*
+/sdcard/qqstory/&*
+/storage/emulated/0/ByteDownload/&*
+/storage/emulated/0/Download/QuarkCloudDrive
+/storage/emulated/0/Download/DLManager
+# 本模块自身备份残留
+/data/media/0/Android/RegularlyClean/*.bak
+/data/media/0/Android/RegularlyClean/*/*.bak
+
+# ---- 在线拉取记录 ----
+# 来源: https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt
+# 时间: 2026-11-30 17:39
+# 模式: replace
+
