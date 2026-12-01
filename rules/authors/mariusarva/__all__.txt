@@ -125,5 +125,3 @@
 /storage/emulated/0/ByteDownload/&*
 /storage/emulated/0/Download/QuarkCloudDrive
 /storage/emulated/0/Download/DLManager
-/data/media/0/Android/RegularlyClean/*.bak
-/data/media/0/Android/RegularlyClean/*/*.bak
