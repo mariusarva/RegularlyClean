@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "rules": [
     {
       "id": "mariusarva",
@@ -8,8 +8,9 @@
       "device": "pudding",
       "blacklist": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt",
       "whitelist": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-whitelist.txt",
-      "black_count": 128,
-      "white_count": 55
+      "black_count": 125,
+      "white_count": 56,
+      "updated": "2026-12-01"
     },
     {
       "id": "default",
