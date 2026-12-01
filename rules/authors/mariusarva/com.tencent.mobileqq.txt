@@ -1,11 +1,7 @@
 # ============================================================
-# RegularlyClean · com.tencent.mobileqq · 黑名单
-# 来源: mariusarva · 机型 pudding
-# 导出: 2026-11-30 20:24
+# RegularlyClean · mariusarva · com.tencent.mobileqq · 黑名单
+# 由 tools/split-by-app.py 生成，勿手改
 # ============================================================
 /data/user_de/0/com.tencent.mobileqq/code_cache/&*
 /data/data/com.tencent.mobileqq/code_cache/&*
 /data/data/com.tencent.mobileqq/app_crashrecord/&*
-/data/media/0/Android/data/com.tencent.mobileqq/files/tencent/msflogs/&*
-/storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/nt_data/&*
-/storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/.guildtmp/&*
