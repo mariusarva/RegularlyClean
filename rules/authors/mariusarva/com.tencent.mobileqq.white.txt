@@ -1,6 +1,6 @@
 # ============================================================
-# RegularlyClean · com.tencent.mobileqq · 白名单
-# 来源: mariusarva · 机型 pudding
+# RegularlyClean · mariusarva · com.tencent.mobileqq · 白名单
+# 由 tools/split-by-app.py 生成，勿手改
 # ============================================================
 /data/media/0/Android/data/com.tencent.mobileqq/Tencent/
 /data/media/0/Android/data/com.tencent.mobileqq/cache/tencent
