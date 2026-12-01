@@ -110,9 +110,9 @@
 /data/data/com.tencent.mobileqq/code_cache/&*
 /data/data/com.tencent.mobileqq/app_crashrecord/&*
 # [2026-11-27 停用：会清掉 tencent/ae/square，导致表情每次重新加载] /data/media/0/Android/data/com.tencent.mobileqq/cache/&*
-/data/media/0/Android/data/com.tencent.mobileqq/files/tencent/msflogs/&*
-/storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/nt_data/&*
-/storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/.guildtmp/&*
+# [2026-12-01 停用：与白名单 Tencent/ 冲突，会清掉 QQ 接收文件元数据] /data/media/0/Android/data/com.tencent.mobileqq/files/tencent/msflogs/&*
+# [2026-12-01 停用：同上，QQfile_recv 是接收文件目录] /storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/nt_data/&*
+# [2026-12-01 停用：同上] /storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv/.guildtmp/&*
 #---------- 五、夸克网盘 com.quark.clouddrive ----------
 /data/data/com.quark.clouddrive/app_u4_webview/&*
 /data/data/com.quark.clouddrive/app_accs/&*
@@ -178,3 +178,9 @@
 # 本模块自身备份残留
 /data/media/0/Android/RegularlyClean/*.bak
 /data/media/0/Android/RegularlyClean/*/*.bak
+
+# ---- 在线拉取记录 ----
+# 来源: https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt
+# 时间: 2026-11-30 17:39
+# 模式: replace
+
