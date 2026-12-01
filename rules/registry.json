@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "schema": 1,
   "authors": [
     {
@@ -10,56 +10,8 @@
       "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
       "apps": [
         {
-          "pkg": "com.quark.clouddrive",
-          "name": "夸克网盘",
-          "black": 10,
-          "white": 0,
-          "blacklist": "com.quark.clouddrive.txt",
-          "whitelist": "com.quark.clouddrive.white.txt"
-        },
-        {
-          "pkg": "com.tencent.mm",
-          "name": "微信",
-          "black": 7,
-          "white": 1,
-          "blacklist": "com.tencent.mm.txt",
-          "whitelist": "com.tencent.mm.white.txt"
-        },
-        {
-          "pkg": "com.coolapk.market",
-          "name": "酷安",
-          "black": 4,
-          "white": 0,
-          "blacklist": "com.coolapk.market.txt",
-          "whitelist": "com.coolapk.market.white.txt"
-        },
-        {
-          "pkg": "com.tencent.mobileqq",
-          "name": "QQ",
-          "black": 4,
-          "white": 4,
-          "blacklist": "com.tencent.mobileqq.txt",
-          "whitelist": "com.tencent.mobileqq.white.txt"
-        },
-        {
-          "pkg": "com.larus.nova",
-          "name": "番茄小说",
-          "black": 3,
-          "white": 0,
-          "blacklist": "com.larus.nova.txt",
-          "whitelist": "com.larus.nova.white.txt"
-        },
-        {
-          "pkg": "android",
-          "name": "系统 android 进程",
-          "black": 2,
-          "white": 0,
-          "blacklist": "android.txt",
-          "whitelist": "android.white.txt"
-        },
-        {
           "pkg": ".um",
-          "name": "友盟 SDK",
+          "name": ".um",
           "black": 1,
           "white": 0,
           "blacklist": ".um.txt",
@@ -72,6 +24,14 @@
           "white": 0,
           "blacklist": "System.txt",
           "whitelist": "System.white.txt"
+        },
+        {
+          "pkg": "android",
+          "name": "系统 android 进程",
+          "black": 2,
+          "white": 0,
+          "blacklist": "android.txt",
+          "whitelist": "android.white.txt"
         },
         {
           "pkg": "bin.mt.plus",
@@ -154,6 +114,14 @@
           "whitelist": "com.android.soundrecorder.white.txt"
         },
         {
+          "pkg": "com.android.thememanager",
+          "name": "com.android.thememanager",
+          "black": 0,
+          "white": 1,
+          "blacklist": "com.android.thememanager.txt",
+          "whitelist": "com.android.thememanager.white.txt"
+        },
+        {
           "pkg": "com.autonavi.minimap",
           "name": "高德地图",
           "black": 1,
@@ -170,12 +138,28 @@
           "whitelist": "com.bytedance.android.doubaoime.white.txt"
         },
         {
+          "pkg": "com.coolapk.market",
+          "name": "酷安",
+          "black": 4,
+          "white": 0,
+          "blacklist": "com.coolapk.market.txt",
+          "whitelist": "com.coolapk.market.white.txt"
+        },
+        {
           "pkg": "com.eg.android.AlipayGphone",
           "name": "支付宝",
           "black": 1,
           "white": 0,
           "blacklist": "com.eg.android.AlipayGphone.txt",
           "whitelist": "com.eg.android.AlipayGphone.white.txt"
+        },
+        {
+          "pkg": "com.larus.nova",
+          "name": "番茄小说",
+          "black": 3,
+          "white": 0,
+          "blacklist": "com.larus.nova.txt",
+          "whitelist": "com.larus.nova.white.txt"
         },
         {
           "pkg": "com.mipay.wallet",
@@ -202,12 +186,28 @@
           "whitelist": "com.miui.cloudbackup.white.txt"
         },
         {
+          "pkg": "com.miui.cloudservice",
+          "name": "com.miui.cloudservice",
+          "black": 0,
+          "white": 1,
+          "blacklist": "com.miui.cloudservice.txt",
+          "whitelist": "com.miui.cloudservice.white.txt"
+        },
+        {
           "pkg": "com.miui.core",
           "name": "MIUI 核心组件",
           "black": 1,
           "white": 0,
           "blacklist": "com.miui.core.txt",
           "whitelist": "com.miui.core.white.txt"
+        },
+        {
+          "pkg": "com.miui.gallery",
+          "name": "com.miui.gallery",
+          "black": 0,
+          "white": 1,
+          "blacklist": "com.miui.gallery.txt",
+          "whitelist": "com.miui.gallery.white.txt"
         },
         {
           "pkg": "com.miui.home",
@@ -250,6 +250,14 @@
           "whitelist": "com.miui.voiceassist.white.txt"
         },
         {
+          "pkg": "com.quark.clouddrive",
+          "name": "夸克网盘",
+          "black": 10,
+          "white": 0,
+          "blacklist": "com.quark.clouddrive.txt",
+          "whitelist": "com.quark.clouddrive.white.txt"
+        },
+        {
           "pkg": "com.sdu.didi.psnger",
           "name": "滴滴出行",
           "black": 1,
@@ -264,6 +272,22 @@
           "white": 0,
           "blacklist": "com.tencent.androidqqmail.txt",
           "whitelist": "com.tencent.androidqqmail.white.txt"
+        },
+        {
+          "pkg": "com.tencent.mm",
+          "name": "微信",
+          "black": 7,
+          "white": 1,
+          "blacklist": "com.tencent.mm.txt",
+          "whitelist": "com.tencent.mm.white.txt"
+        },
+        {
+          "pkg": "com.tencent.mobileqq",
+          "name": "QQ",
+          "black": 3,
+          "white": 4,
+          "blacklist": "com.tencent.mobileqq.txt",
+          "whitelist": "com.tencent.mobileqq.white.txt"
         },
         {
           "pkg": "com.tmri.app.main",
@@ -320,46 +344,22 @@
           "white": 0,
           "blacklist": "org.telegram.messenger.web.txt",
           "whitelist": "org.telegram.messenger.web.white.txt"
-        },
-        {
-          "pkg": "com.android.thememanager",
-          "name": "com.android.thememanager",
-          "black": 0,
-          "white": 1,
-          "blacklist": "com.android.thememanager.txt",
-          "whitelist": "com.android.thememanager.white.txt"
-        },
-        {
-          "pkg": "com.miui.cloudservice",
-          "name": "com.miui.cloudservice",
-          "black": 0,
-          "white": 1,
-          "blacklist": "com.miui.cloudservice.txt",
-          "whitelist": "com.miui.cloudservice.white.txt"
-        },
-        {
-          "pkg": "com.miui.gallery",
-          "name": "com.miui.gallery",
-          "black": 0,
-          "white": 1,
-          "blacklist": "com.miui.gallery.txt",
-          "whitelist": "com.miui.gallery.white.txt"
         }
       ],
       "app_count": 42,
-      "black_total": 63,
+      "black_total": 62,
       "white_total": 11,
       "common": {
         "name": "通用（不限 APP）",
-        "black": 65,
-        "white": 44
+        "black": 61,
+        "white": 45
       }
     }
   ],
   "apps": [
     {
       "pkg": ".um",
-      "name": "友盟 SDK",
+      "name": ".um",
       "sources": [
         {
           "author": "mariusarva",
@@ -772,7 +772,7 @@
         {
           "author": "mariusarva",
           "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
-          "black": 4,
+          "black": 3,
           "white": 4
         }
       ]
