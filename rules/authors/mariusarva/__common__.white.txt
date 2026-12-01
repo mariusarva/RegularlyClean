@@ -1,6 +1,6 @@
 # ============================================================
-# RegularlyClean · 白名单片段 · __common__
-# 共 44 条规则，来源 mariusarva 实机配置
+# RegularlyClean · mariusarva · 通用白名单规则（不限 APP）
+# 由 tools/split-by-app.py 生成，勿手改
 # ============================================================
 /data/media/0/Android/RegularlyClean/*.txt
 /data/media/0/Android/RegularlyClean/*.ini
@@ -46,3 +46,4 @@
 /data/cache/backup
 /data/cache/backup_stage
 /data/cache/recovery
+/storage/emulated/0/Android/RegularlyClean/
