@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "schema": 1,
   "authors": [
     {
@@ -347,8 +347,8 @@
         }
       ],
       "app_count": 42,
-      "black_total": 62,
-      "white_total": 11,
+      "black_total": 123,
+      "white_total": 56,
       "common": {
         "name": "通用（不限 APP）",
         "black": 61,
