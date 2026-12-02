@@ -556,14 +556,14 @@ do_show() {
     : >"$TMPD/found.flag"
     echo "---- $kind · $url"
     echo "      $n 条"
-    # 预览默认只显示前 20 条：KSU 的 webui exec 对单次输出长度有限制，
-    # 整份 123 条一次性回传会被截断、严重时整个调用直接失败，
-    # 前端表现为「点了预览没有任何反应」。要看全部在命令行加 --all。
-    _lim=20
+    # 预览输出压到极小：KSU 的 webui exec 回传大段文本时回调可能不触发，
+    # 前端表现为「点了没反应」。这里只回前 3 条 + 总数，
+    # 要看全部用命令行的 --all。
+    _lim=3
     [ "$show_all" = "1" ] && _lim=100000
     grep -v '^#' "$TMPD/one.txt" 2>/dev/null | grep . | head -n "$_lim" | sed 's/^/     /'
     if [ "$n" -gt "$_lim" ]; then
-      echo "     …… 共 $n 条，此处只显示前 $_lim 条（命令行加 --all 看全部）"
+      echo "     …… 共 $n 条（命令行加 --all 看全部）"
     fi
     echo
   done
