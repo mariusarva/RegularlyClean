@@ -2,17 +2,13 @@ MODDIR=${0%/*}
 
 . "$MODDIR"/utils.sh
 
-# 2026-11-30 修复：模块安装/升级后 data/ 可能整体不存在，
-# 必须先建好，否则 crond 规则无处写、锁目录建不出来。
+# 修复：模块安装/升级后 data/ 可能整体不存在
 mkdir -p "$MODDIR/data/regularly.d" "$MODDIR/data/whitelist" "$MODDIR/data/date" 2>/dev/null
 chmod -R 0777 "$MODDIR/data" 2>/dev/null
 
 logd "初始化完成！"
 
-# crond 可执行文件路径（2026-11-30 修）
-# utils.sh 里定义的是 shell alias，而 alias 在非交互脚本里不展开，
-# 原来直接写 `crond` 在脚本中会 command not found。
-# 这里显式解析成真实路径。
+# crond 可执行文件路径
 CROND_BIN=""
 for c in /data/adb/ksu/bin/busybox /data/adb/ap/bin/busybox; do
   [ -x "$c" ] && { CROND_BIN="$c crond"; break; }
@@ -26,9 +22,6 @@ fi
 # 规则不存在时写默认值
 if [ ! -f "$crondFile" ]; then
   # 按 config.ini 推导规则，不要写死默认值。
-  # 2026-11-30：原来这里固定写 */10 7-23，模块目录被重建（KSU 重装/重启）后
-  # 规则文件丢失就会回落到这个写死值，用户设的 minute=60 / what_time=1-23 静默失效，
-  # 表现是"配置改了但清理还是每 10 分钟一次、只在 7 点到 23 点跑"。
   . "$config" 2>/dev/null
   _m="*/${minute:-10}"
   _t="${what_time:-7-23}"
@@ -39,10 +32,10 @@ if [ ! -f "$crondFile" ]; then
   unset _m _t _d
 fi
 
-# 先清掉已有实例，避免多份 crond 同时跑（会重复触发）
+# 先清掉已有实例，避免多份 crond 同时跑
 killCrond
 
-# 启动 crond（后台守护模式）
+# 启动 crond
 $CROND_BIN -c "$crondPath" >/dev/null 2>&1
 
 sleep 1
