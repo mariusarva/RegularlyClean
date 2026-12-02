@@ -1,8 +1,7 @@
 id=RegularlyClean
 name=定时清理
-version=1.2
-versionCode=1200
-author=Mari0us | 原作 焕晨HChen
-modifier=Mari0us
-description=CROND: [ 等待首次运行 · 可在 WebUI 点「立即清理」 ]
+version=1.3
+versionCode=1300
+author=Mari0us
+description=Scheduled cache cleanup for Android. crond, per-app rules, whitelist, WebUI.
 updateJson=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/update.json
