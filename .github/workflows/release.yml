@@ -31,7 +31,7 @@ jobs:
           zip -r "${{ steps.ver.outputs.zip }}" \
             module.prop clear.sh autogen.sh preview.sh init.sh service.sh \
             state.sh action.sh logrotate.sh utils.sh uninstall.sh customize.sh \
-            rules_fetch.sh rules_upload.sh RegularlyClean webroot scheduled_tasks rules \
+            rules_fetch.sh rules_upload.sh RegularlyClean webroot scheduled_tasks \
             -x '.*' -x '.github/*'
           echo "--- 包内条目 ---"
           unzip -l "${{ steps.ver.outputs.zip }}"
