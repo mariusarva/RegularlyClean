@@ -89,8 +89,11 @@ def main():
                 "base": base,
                 "apps": apps,
                 "app_count": len(apps),
-                "black_total": sum(x["black"] for x in apps),
-                "white_total": sum(x["white"] for x in apps),
+                # 总数必须含 common（通配/系统路径）部分。
+                # 原来只 sum(per-app)，WebUI 上显示成「黑 62 / 白 11」，
+                # 而实际整份是 123 / 56，差的那部分全在 common 里。
+                "black_total": sum(x["black"] for x in apps) + ((meta.get("common") or {}).get("black") or 0),
+                "white_total": sum(x["white"] for x in apps) + ((meta.get("common") or {}).get("white") or 0),
                 "common": meta.get("common"),
             })
 
