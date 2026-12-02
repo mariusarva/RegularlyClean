@@ -85,15 +85,13 @@ rules-list)
   ;;
 rules-show)
   shift 2>/dev/null
-  # 加一份调用日志：KSU 的 webui exec 出问题时前端只显示一句失败，
-  # 看不到实际参数和退出码。日志落到 /data/local/tmp/rc_webui.log，
-  # stdout 仍然原样回给前端。
-  {
-    echo "=== $(date '+%F %T') rules-show 参数: [$*]"
-    sh "$MODDIR/rules_fetch.sh" show "$@"
-    _rc=$?
-    echo "=== exit=$_rc"
-  } 2>&1 | tee -a /data/local/tmp/rc_webui.log
+  # 日志走独立重定向，不经过 stdout 管道。
+  # 原来用 `| tee -a`，tee 会占住 stdout 管道，
+  # KSU 的 exec 有可能等不到干净的 EOF，前端回调不触发 → 点了没反应。
+  echo "=== $(date '+%F %T') rules-show [$*]" >>/data/local/tmp/rc_webui.log
+  sh "$MODDIR/rules_fetch.sh" show "$@"
+  _rc=$?
+  echo "=== exit=$_rc" >>/data/local/tmp/rc_webui.log
   ;;
 rules-import)
   shift 2>/dev/null
