@@ -29,7 +29,7 @@ jobs:
       - name: 打包模块
         run: |
           zip -r "${{ steps.ver.outputs.zip }}" \
-            module.prop clear.sh autogen.sh preview.sh init.sh service.sh \
+            module.prop clear.sh autogen.sh init.sh service.sh \
             state.sh action.sh logrotate.sh utils.sh uninstall.sh customize.sh \
             rules_fetch.sh rules_upload.sh RegularlyClean webroot scheduled_tasks \
             -x '.*' -x '.github/*'
