@@ -1,22 +1,14 @@
 #!/system/bin/sh
-#全局变量
+# 全局变量
 MODDIR=${0%/*}
 
-# BusyBox 路径（2026-11-30 补）
-# print_pd_white_list 里用到 $BB md5sum，但此前 clear.sh 从未定义 BB，
-# 长路径走到截断分支时 md5sum 会静默失败。这里统一定义。
+# BusyBox 路径
 BB=/data/adb/ksu/bin/busybox
 [ -x "$BB" ] || BB=busybox
 
-# 并发锁（2026-11-30 增加）
-# crond 定时、APP 前台触发、WebUI「立即清理」三条路径会同时触发，
-# 无锁时两个实例互相 rm 同一目录，计数错乱且日志重复。
-# 用 mkdir 的原子性做锁；持锁超 30 分钟视为残留锁，自动回收。
+# 并发锁
 LOCKDIR="$MODDIR/data/.clear.lock"
-# 2026-11-30 修复：模块首次安装或升级后 data/ 可能不存在，
-# 此时 mkdir "$LOCKDIR" 因父目录缺失恒失败，acquire_lock 会误判
-# 「已有清理在运行」并永远跳过，表现为完全不清理。
-# 每次取锁前先确保父目录存在。
+# 修复：模块首次安装或升级后 data/ 可能不存在
 acquire_lock() {
   local waited=0
   mkdir -p "$MODDIR/data" 2>/dev/null
@@ -53,14 +45,9 @@ acquire_lock() {
 release_lock() { rm -rf "$LOCKDIR" 2>/dev/null; }
 
 # 跳过白名单次数判断
-# 2026-11-30 修：路径含空格（如 "cache/Crash Reports"）时，
-# 文件名里带空格会被后续 for 循环按词拆开，导致
-#   - 生成 "xxxcacheCrash" 和 "Reports.ini" 两个文件
-#   - cat 报错、计数失效、日志每次刷屏
-# 改为：空格也替换成下划线，并用 md5 兜底保证唯一。
 print_pd_white_list() {
   local key safe
-  # 路径转文件名：斜杠和空格换下划线（纯 shell，不起 sed）
+  # 路径转文件名：斜杠和空格换下划线
   key=$(printf '%s' "$1" | tr '/ ' '__')
   # 过长文件名截断，加 md5 保唯一
   if [ ${#key} -gt 120 ]; then
@@ -86,13 +73,7 @@ print_pd_white_list() {
   }
 }
 
-# 日志节流（2026-11-30 加）
-# 背景：敏感类型保护每轮会打印几十上百条，实测占日志 82%，
-# 其中 hyperprivacyguard-dexkit-1.properties 一项就占 24%。
-# 这些路径每次清理都会重新匹配，内容完全重复，把真正有用的 [rm] 淹没了。
-# 做法与 print_pd_white_list 一致：同一路径每轮只在前 3 次打印。
-# 日志中 82% 是被敏感类型保护跳过的路径，其中 hyperprivacyguard 一项占 24%。
-# 本轮节流预算：每类最多打 10 条，避免日志被同类记录刷满
+# 日志节流
 THROTTLE_BUDGET=10
 THROTTLE_USED=0
 log_throttled() {
@@ -124,15 +105,7 @@ whitelist_wildcard_list() {
   done
 }
 
-# 白名单判定（2026-11-30 修复）
-# 旧实现：echo "$White_List_Expand" | grep -qw "$i"
-#   —— 把待删路径当 grep 模式、白名单当输入文本，方向反了；
-#      白名单里的 * 在 grep 中是「前字符重复」，不是通配，通配条目全部失效。
-# 新实现：
-#   1) 待删路径与白名单条目做 shell glob 匹配，* 真正生效；
-#   2) 条目以 / 结尾时视为整棵子树保护，但排除通用容器目录
-#      （/data/、/data/media/0/Android/data/、/sdcard/Android/ 等），
-#      否则整个清理模块会被容器条目拦死。
+# 白名单判定
 is_container_dir() {
   case "$1" in
   /data/|/sdcard/|/storage/|/storage/emulated/|/storage/emulated/0/) return 0 ;;
@@ -146,30 +119,15 @@ is_container_dir() {
   esac
 }
 
-# 白名单载入内存（2026-11-30 性能修复）
-# 旧实现每次调用都 while read 整个白名单文件，且每行还起一次 sed 归一化。
-# 实测：1000 个候选 × 69 行 = 69000 次 sed 调用，一次清理跑 5 分钟，
-# 进程还会被系统 freezer 挂起（do_freezer_trap），锁被长期占用，
-# 后续清理全部被「已有清理在运行」挡掉。
-# 改为启动时把归一化后的白名单写进一个临时文件，判定时逐行 read。
-# 2026-11-30 二次修：不用内存字符串数组。
-# busybox ash 的 case 模式里 '|' 会被当作"或"分隔符，任何用 '|' 拼接
-# 再拆分的遍历都会失效（实测两种表现：遍历卡在原地，或拆出空串
-# 而空串的 `$w/*` 等价于 `/*`，case 匹配任意绝对路径）。
-# 后者会让 is_whitelisted 对所有路径返回"命中"，白名单把黑名单全部吞掉，
-# 表现为「点清理一个文件都不删」，MT 的 cache 规则也从未生效。
+# 白名单载入内存
 load_white_cache() {
   local w
-  # 缓存路径必须在函数体内取：$path 由 utils.sh 在脚本末尾 source 后才存在，
-  # 写在函数定义区（文件前面）会在 $path 为空时定死成 "/.white.cache"。
-  # 后果：缓存永远写不进去，is_whitelisted 读不到文件、恒返回「未命中」，
-  # 整份白名单失效（实测新增的 /data/cache/backup 等照样被删）。
   WHITE_CACHE="$path/.white.cache"
   : >"$WHITE_CACHE" 2>/dev/null
   [ -f "$White_List" ] || return 0
   while IFS= read -r w; do
     case "$w" in ''|'#'*) continue ;; esac
-    # 去尾斜杠（纯 shell，不起 sed）
+    # 去尾斜杠
     while :; do
       case "$w" in
       */) w="${w%/}" ;;
@@ -200,8 +158,7 @@ is_whitelisted() {
   return 1
 }
 
-# 路径归一化（2026-11-30 增加）
-# 纯 shell 内建，零 fork；结果写全局 NORM_PN，避免 $(...) 起子进程。
+# 路径归一化
 norm_path() {
   NORM_PN="$1"
   while :; do
@@ -217,13 +174,6 @@ norm_path() {
 }
 
 # 黑名单规则是否比白名单命中的条目更具体
-# 白名单 /a/b 只管它自己写到的层级；黑名单 /a/b/c（含 /a/b/c/&* 收成 /a/b/c）
-# 点名其中一项时，更具体的那条胜出。
-# 长度相等 = 同一条路径，白名单保留优先权（手动豁免仍有效）。
-# 实现说明（2026-11-30）：不用内存数组拼接遍历。
-# busybox ash 下 ${var#*|} 对以 "|" 开头的字符串返回原值，
-# 数组迭代会卡死在原地（实测 clear.sh 52 秒不退出、R 状态、无子进程）。
-# 这里直接 while read 逐行读文件，只用 case 模式和 #/% 单字符截断。
 black_more_specific() {
   local pn w r wlen=0 rlen=0
   norm_path "$1"
@@ -267,8 +217,7 @@ black_more_specific() {
   [ "$rlen" -gt "$wlen" ]
 }
 
-# 危险路径防护（2026-11-30 增加）
-# 黑名单写错一条就能删掉整棵系统树，rm 前做最终拦截。
+# 危险路径防护
 is_dangerous_path() {
   case "$1" in
   ''|'/'|'/*') return 0 ;;
@@ -283,12 +232,7 @@ is_dangerous_path() {
   esac
 }
 
-# 敏感文件类型防护（2026-11-30 增加）
-# 自动规则按目录扫出的一级子项可能包含数据库、配置、锁文件，
-# 这些删了会导致应用丢数据或状态错乱，rm 前统一拦掉。
-# KEEP_LOCK 由 load_white_cache 之后统一读取一次（2026-11-30 性能修复）
-# 原来 is_risky_file 每次调用都起一次 sed 读 config.ini，
-# 500 个候选 = 500 次 sed，是清理耗时的主要来源之一。
+# 敏感文件类型防护
 KEEP_LOCK=y
 
 is_risky_file() {
@@ -306,15 +250,10 @@ is_risky_file() {
   return 1
 }
 
-# 白名单 ini 自动清理（2026-11-30 增加）
-# 每个被拦路径会生成一个 ini 记数文件，长期累积到几百个、占数百 KB。
-# 规则：超过 7 天未更新的 ini 直接删除（这些路径近期没被拦过，历史计数无价值）。
+# 白名单 ini 自动清理
 cleanup_white_ini() {
   local d="$MODDIR/data/whitelist" n=0 f
   [[ -d "$d" ]] || return 0
-  # 性能修复（2026-11-30）：原来对每个 ini 单独起一次 find，
-  # 108 个文件 = 108 次进程创建，实测单次清理多花 3-5 秒，
-  # 还会残留 find 进程占着 CPU。改为一次 find 扫出过期文件列表。
   local old
   old=$($BB find "$d" -maxdepth 1 -name '*.ini' -mtime +7 2>/dev/null)
   [ -z "$old" ] && return 0
@@ -397,8 +336,7 @@ doFindBigFile() {
   done
 }
 
-# 全局路径（在 source utils.sh 之后赋值，此时 $path 才有效）
-# 自动规则（2026-11-30 增加）：autogen.sh 生成，与手写黑名单合并生效
+# 全局路径
 set_lists() {
   Black_List="$path/blacklist.txt"
   White_List="$path/whitelist.txt"
@@ -419,7 +357,7 @@ blacklist_wildcard_list() {
         logd "[skip] --跳过：$bl"
         continue
       }
-      #把/&*替换成/*
+      # 把/&*替换成/*
       [[ "${bl: -3}" == "/&*" ]] && {
         bl=${bl//\/&\*/\/\*}
       }
@@ -478,17 +416,7 @@ blacklist_wildcard_list() {
             echo $pathCache
             pathCache=""
           }
-          #        [[ $big != "" ]] && [[ -d $bl ]] && {
-          #          {
-          #            [[ "${bl: -1}" == "/" ]] && {
-          #              bl="$bl*"
-          #            }
-          #          } || {
-          #            [[ "${bl: -1}" != "*" ]] && {
-          #              bl="$bl/*"
-          #            }
-          #          }
-          #        }
+          # [[ $big != "" ]] && [[ -d $bl ]] && {
         }
       } || {
         for i in $bl; do
@@ -499,36 +427,27 @@ blacklist_wildcard_list() {
   done
 }
 
-#主程序
+# 主程序
 main_for() {
   # 重新定义字段分隔符 忽略空格和制表符
   local IFS=$'\n'
   # 因为重新定义字段分隔符 所以只需要for 不再需要while read
   for i in $(echo "$Black_List_Expand" | grep -v -F '*'); do
-    # Eta 运行时保护：其 cache 内有数据库锁(eta.db.lck)、运行时传输目录、
+    # Eta 运行时保护：其 cache 内有数据库锁、运行时传输目录、
     # 终端 owner 标记，被清会导致数据库连接中断、会话数据损坏，禁止清理
     case $i in
       */io.github.mangi.eta/*|\
       */io.github.mangi.eta.beta/*)
         print_pd_white_list "$i" "Eta运行时保护: $i"
         continue ;;
-      # QQ 表情缓存保护（2026-11-27 增加）
-      # 通用通配 /data/data/*/cache/&* 和 /data/user/0/*/cache/&* 会命中
-      # com.tencent.mobileqq/cache/，清掉 emoticon_builtin、lottie、skin、
-      # es_market_preview 后，QQ 表情面板必须重建索引与解码缓存，
-      # 表现为每次打开表情都要重新加载、转圈。此分支硬性跳过。
+      # QQ 表情缓存保护
       */com.tencent.mobileqq/cache/*)
         print_pd_white_list "$i" "QQ表情缓存保护: $i"
         continue ;;
       */Android/data/com.tencent.mobileqq/cache/*)
         print_pd_white_list "$i" "QQ表情缓存保护(sdcard): $i"
         continue ;;
-      # QQ 收藏表情本体保护（2026-11-30 增加）
-      # 收藏表情的落点不在 cache，而在 files/ 与 databases/：
-      #   files/ESEmoticon、files/QQEmoticon、files/emoji（系统表情资源）
-      #   databases/qqfav_*.db（收藏夹库）、databases/emoticon_service_kv（表情索引）
-      # 这些目前没被黑名单命中，但白名单旧实现失效时无兜底；
-      # 一旦有人往黑名单加 files/ 类规则就会整片消失，此处硬性跳过。
+      # QQ 收藏表情本体保护
       */com.tencent.mobileqq/files/ESEmoticon/*|\
       */com.tencent.mobileqq/files/QQEmoticon/*|\
       */com.tencent.mobileqq/files/emoji/*|\
@@ -538,23 +457,17 @@ main_for() {
       */com.tencent.mobileqq/databases/emoticon_service_kv-*)
         print_pd_white_list "$i" "QQ收藏表情保护: $i"
         continue ;;
-      # 设备指纹/风控目录保护（2026-11-30 增加，同日扩展）
-      # app_turingdfp 是腾讯系风控 SDK 的指纹目录，会清掉其中的 1、lock、log，
-      # 应用随后重建指纹并重走校验，表现为风控抖动。
-      # 原来只保护 QQ，实测酷安（com.coolapk.market）等接入腾讯 SDK 的应用
-      # 也有同名目录，一并保护，不限于某个包名。
+      # 设备指纹/风控目录保护
       */app_turingdfp/*)
         print_pd_white_list "$i" "风控指纹保护: $i"
         continue ;;
     esac
-    # 危险路径最终拦截（黑名单写错时不至于删掉系统树）
+    # 危险路径最终拦截
     is_dangerous_path "$i" && {
       log_throttled "[危险] --已拦截" "$i"
       continue
     }
-    # 模块自保（2026-11-30 事故后补）
-    # 清空白名单后模块数据区会失去保护，清理会把自己整个删掉
-    # （config.ini、backup/、log.txt 全丢）。这里硬性拦截，不依赖白名单。
+    # 模块自保
     case "$i" in
     /data/media/0/Android/RegularlyClean|\
     /data/media/0/Android/RegularlyClean/*|\
@@ -565,16 +478,14 @@ main_for() {
       log_throttled "[自保] --已拦截模块自身路径" "$i"
       continue ;;
     esac
-    # 敏感文件类型拦截（数据库/配置/so/锁文件）
-    # 改用节流日志：这类路径每轮都会重新命中，内容完全重复，
-    # 不加抑制会把日志刷满（实测占 82%）。
+    # 敏感文件类型拦截
     is_risky_file "$i" && {
       log_throttled "[保护] --敏感类型" "$i"
       continue
     }
     # 文件夹
     [[ -d "$i" ]] && {
-      #跳过指定目录，防止危险
+      # 跳过指定目录，防止危险
       case $i in
       *'/.') continue ;;
       *'/./') continue ;;
@@ -590,7 +501,7 @@ main_for() {
           continue
         fi
       fi
-      # 只有 rm 真正成功（目录已不存在）才计数，避免权限不足时虚报
+      # 只有 rm 真正成功才计数，避免权限不足时虚报
       rm -rf "$i" 2>/dev/null
       if [[ ! -e "$i" ]]; then
         let DIR++
@@ -626,8 +537,6 @@ main_for() {
 . "$MODDIR"/utils.sh
 
 # 自愈：把 crond 与监测进程迁出可冻结 cgroup
-# HyperOS 会整组冻结 /apps/uid_<n>，进程停在 do_freezer_trap 后
-# 定时与 APP 监测都会静默失效，每次清理顺手拉一把
 unfreeze_module_procs
 
 # $path 在 utils.sh 里定义，此处才能确定各清单文件位置
@@ -635,11 +544,11 @@ set_lists
 # 白名单载入内存，后续判定不再读盘、不再起 sed
 load_white_cache
 
-# KEEP_LOCK 只在这里读一次（供 is_risky_file 用）
+# KEEP_LOCK 只在这里读一次
 KEEP_LOCK=$(sed -n 's/^auto_keep_lock=//p' "$path/config.ini" 2>/dev/null | head -1)
 [ -z "$KEEP_LOCK" ] && KEEP_LOCK=y
 
-# 暂停开关：存在 data/pause 时跳过本次清理（日志轮转照常执行）
+# 暂停开关：存在 data/pause 时跳过本次清理
 if [[ -f "$MODDIR/data/pause" ]]; then
   logd "[pause] 已暂停，本次跳过清理"
   sed -i "/^description=/c description=CROND: [ 已暂停 · 点操作按钮恢复 ]" "$MODDIR/module.prop" 2>/dev/null
@@ -665,7 +574,7 @@ trap 'release_lock' EXIT INT TERM HUP
   logd "- [!]: 缺少$config文件" && exit 1
 }
 
-# 日志轮转：超过 log_max_kb 或 log_keep_lines 时裁剪（见 logrotate.sh）
+# 日志轮转：超过 log_max_kb 或 log_keep_lines 时裁剪
 [[ -f "$MODDIR/logrotate.sh" ]] && sh "$MODDIR/logrotate.sh" >/dev/null 2>&1
 
 {
@@ -677,10 +586,7 @@ trap 'release_lock' EXIT INT TERM HUP
   skip=-1
 }
 
-# 屏幕状态判断（2026-11-30 修复）
-# 旧实现取 `dumpsys window policy | grep mInputRestricted`，该字段在当前 MIUI/HyperOS
-# 上已不存在，输出为空；空值 != "true" 恒成立，导致息屏时也照清。
-# 新实现三级回退：power 的 mWakefulness → display 的 mScreenState → window 的 mScreenOn。
+# 屏幕状态判断
 is_screen_on() {
   local s
   s=$(dumpsys power 2>/dev/null | grep -m1 'mWakefulness=' | cut -d= -f2)
@@ -722,12 +628,12 @@ if is_screen_on; then Screen_status="true"; else Screen_status="false"; fi
     }
     FILE="$(cat "$tmp_date"/file)"
     DIR="$(cat "$tmp_date"/dir)"
-    # 本次运行起点（用于算本次增量，FILE/DIR 是当天累计值）
+    # 本次运行起点
     FILE0="$FILE"
     DIR0="$DIR"
     case "$FILE0" in ''|*[!0-9]*) FILE0=0 ;; esac
     case "$DIR0" in ''|*[!0-9]*) DIR0=0 ;; esac
-    # 清理前剩余空间（KB），用于统计本次释放量
+    # 清理前剩余空间，用于统计本次释放量
     free_before=$(df /data 2>/dev/null | awk 'NR==2{print $4}')
     case "$free_before" in ''|*[!0-9]*) free_before=0 ;; esac
     White_List_Expand="$(whitelist_wildcard_list)"
@@ -743,7 +649,7 @@ if is_screen_on; then Screen_status="true"; else Screen_status="false"; fi
     RUN_DIR=$(( DIR - DIR0 ))
     free_after=$(df /data 2>/dev/null | awk 'NR==2{print $4}')
     case "$free_after" in ''|*[!0-9]*) free_after=0 ;; esac
-    # 释放量（MB），df 可能因其它写入而变小，负值归零
+    # 释放量，df 可能因其它写入而变小，负值归零
     if [[ $free_before -gt 0 && $free_after -gt $free_before ]]; then
       freed_kb=$(( free_after - free_before ))
     else
@@ -751,10 +657,7 @@ if is_screen_on; then Screen_status="true"; else Screen_status="false"; fi
     fi
     # 防御：df 取值异常时可能是空串
     case "$freed_kb" in ''|*[!0-9]*) freed_kb=0 ;; esac
-    # 展示口径（2026-11-30 修）：
-    # 原来直接 $(( freed_kb / 1024 )) 取整，释放不足 1MB 时恒为 0，
-    # 清 cache 小文件每次只有几百 KB，所以界面老显示「释放 0MB」。
-    # 改为：<1MB 显示 KB，>=1MB 显示 MB（保留一位小数，用整数运算）。
+    # 展示口径
     if [[ $freed_kb -ge 1024 ]]; then
       freed_mb=$(( freed_kb / 1024 ))
       freed_disp="${freed_mb}MB"
