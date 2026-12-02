@@ -144,7 +144,7 @@ esac
 # registry 持久缓存。
 REG_CACHE="$MODDIR/data/registry.cache"
 REG_TTL=$(sed -n 's/^rules_cache_ttl=//p' "$config" 2>/dev/null | head -1)
-case "$REG_TTL" in ''|*[!0-9]*) REG_TTL=600 ;; esac
+case "$REG_TTL" in ''|*[!0-9]*) REG_TTL=3600 ;; esac
 
 load_registry() {
   local url="$1" out="$2" age=0 now mt
@@ -170,6 +170,8 @@ load_registry() {
   # 下载失败时退化为旧缓存
   if [ -f "$REG_CACHE" ] && [ -s "$REG_CACHE" ]; then
     cp -f "$REG_CACHE" "$out" 2>/dev/null
+    # 续期，避免缓存过期后每次点开都白等一轮超时
+    touch "$REG_CACHE" 2>/dev/null
     echo "（网络失败，使用旧缓存）" >&2
     return 0
   fi
