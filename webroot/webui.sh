@@ -85,7 +85,15 @@ rules-list)
   ;;
 rules-show)
   shift 2>/dev/null
-  sh "$MODDIR/rules_fetch.sh" show "$@" 2>&1
+  # 加一份调用日志：KSU 的 webui exec 出问题时前端只显示一句失败，
+  # 看不到实际参数和退出码。日志落到 /data/local/tmp/rc_webui.log，
+  # stdout 仍然原样回给前端。
+  {
+    echo "=== $(date '+%F %T') rules-show 参数: [$*]"
+    sh "$MODDIR/rules_fetch.sh" show "$@"
+    _rc=$?
+    echo "=== exit=$_rc"
+  } 2>&1 | tee -a /data/local/tmp/rc_webui.log
   ;;
 rules-import)
   shift 2>/dev/null
