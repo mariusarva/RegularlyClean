@@ -502,6 +502,14 @@
       <div id="ruleSets" style="margin-top:12px"><div class="hint">选一个维度查看可用规则</div></div>
     </div>
 
+    <!-- 输出区：原来挂在 upCard（上传卡片，默认 hidden）里面，
+         父容器隐藏导致预览结果永远看不到，表现成"点了预览没窗口出现"。
+         移到规则集列表下方，预览/导入/上传共用。 -->
+    <div class="card" id="ruleOutCard" hidden>
+      <h3><span class="bar"></span>输出</h3>
+      <pre class="out" id="ruleOut"></pre>
+    </div>
+
     <div class="card" id="modeCard">
       <h3><span class="bar"></span>导入方式</h3>
       <p class="hint" style="margin-top:0">
@@ -530,7 +538,6 @@
       <div class="btns" style="margin-top:8px">
         <button class="btn ghost" id="btnUpScan">扫描可上传的 APP</button>
       </div>
-      <pre class="out" id="ruleOut" hidden></pre>
     </div>
 
     <div class="card">
@@ -1327,6 +1334,11 @@
   function ruleOut(txt, bad){
     var o = document.getElementById("ruleOut");
     if(!o) return;
+    // 输出区在独立卡片里，先把卡片显出来再写内容。
+    // 原来 ruleOut 元素挂在 upCard（默认 hidden）内，
+    // 只去掉自身 hidden 没用，父容器隐藏照样看不见。
+    var c = document.getElementById("ruleOutCard");
+    if(c) c.hidden = false;
     o.hidden = false;
     o.textContent = txt;
     o.classList.toggle("bad", !!bad);
