@@ -69,9 +69,9 @@ fi
 min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
 case "$min_lines" in ''|*[!0-9]*) min_lines=1 ;; esac
 
-# ash 不支持 $'\t'（会语法错误），用 printf 造制表符
+# ash 不支持 $'\t'，用 printf 造制表符
 TAB=$(printf '\t')
-# REG_DIR 的固定位置（reg_prepare 内也会算一次，这里供早期调用兜底）
+# REG_DIR 的固定位置
 REG_DIR="${TMPD}/reg"
 
 TMPD="$MODDIR/data/.fetch.tmp"
@@ -80,16 +80,6 @@ mkdir -p "$TMPD" 2>/dev/null || { echo "无法创建临时目录"; exit 4; }
 trap 'rm -rf "$TMPD" 2>/dev/null; kill -9 ${WATCHDOG:-} 2>/dev/null' EXIT INT TERM HUP
 
 # 全局看门狗：单次操作最多 180 秒。
-# 拉取要走网络，某个请求卡在 pipe_read 会让脚本永久挂住，
-# 前端就表现为「卡死」。
-# 2026-11-30 修（真因）：原来这个子 shell 直接继承脚本的 stdout，
-# 而前端 ksu.exec / shell 管道是靠「读到 EOF」判定命令结束的。
-# 脚本主体早就跑完了，可看门狗子 shell 里的 `sleep 180` 还攥着那个管道，
-# 于是调用方一直等到 180 秒后才收到 EOF —— 表现为「拉取卡死」。
-# 实测：`sh rules_fetch.sh sources | cat` 12 秒超时无返回，
-#       改成 `>文件` 则 0.07 秒正常结束；设备上堆了 6 个孤儿 sleep 180。
-# 修法：看门狗子 shell 一律把 fd 重定向到 /dev/null，不再持有调用方管道；
-#       超时自杀前先确认自己的临时目录还在（防 PID 复用误杀）。
 (
   exec >/dev/null 2>&1 </dev/null
   sleep 180
@@ -103,9 +93,6 @@ fetch_url() {
   local url="$1" out="$2" code
   rm -f "$out"
   [ -z "$url" ] && return 1
-  # 不用 curl -f：404 时 -f 会直接失败，但配合 --max-time 在某些网络下
-  # 会一直等到超时才返回（实测 38 秒）。改成自己判 HTTP 码，200 才算成功，
-  # 其余立刻放弃，避免列表/预览被单个不存在的文件拖死。
   if [ -x /system/bin/curl ]; then
     code=$(/system/bin/curl -sS -L -o "$out" -w '%{http_code}' \
       --connect-timeout 3 --max-time 8 "$url" 2>/dev/null)
@@ -155,9 +142,6 @@ esac
 # 压掉换行后按对象起点切块，逐块取字段。纯 sed/awk，不依赖 jq。
 
 # registry 持久缓存。
-# 每次切维度都重新下载 23KB JSON 要 3 秒以上，实测 list 三次共 8.7 秒。
-# 改为缓存到 data/registry.cache，默认 10 分钟内直接用缓存，
-# 只有显式 --refresh 或缓存过期才重新下载。
 REG_CACHE="$MODDIR/data/registry.cache"
 REG_TTL=$(sed -n 's/^rules_cache_ttl=//p' "$config" 2>/dev/null | head -1)
 case "$REG_TTL" in ''|*[!0-9]*) REG_TTL=600 ;; esac
@@ -183,7 +167,7 @@ load_registry() {
     cp -f "$out" "$REG_CACHE" 2>/dev/null
     return 0
   fi
-  # 下载失败时退化为旧缓存（有总比没有好）
+  # 下载失败时退化为旧缓存
   if [ -f "$REG_CACHE" ] && [ -s "$REG_CACHE" ]; then
     cp -f "$REG_CACHE" "$out" 2>/dev/null
     echo "（网络失败，使用旧缓存）" >&2
@@ -199,9 +183,6 @@ reg_authors() {
 }
 
 # 从 registry 取某个 author 的 base 与统计
-# 从超长单行里取字段。
-# busybox sed 处理 22KB 单行要 7.6 秒，awk 只要 7ms，差三个数量级。
-# 所有从 registry 单行取值的操作一律用 awk，禁止用 sed。
 pick_str() {
   awk -v k="$2" '{
     if (match($0, "\"" k "\": \"[^\"]*\"")) {
@@ -232,23 +213,16 @@ reg_author_field() {
   pick_str "$blk" "$key"
 }
 
-# 取 author 对象里的数值字段（app_count / black_total / white_total）
-# registry 解析缓存。
-# 教训：把整份 23KB 压行后存进 shell 变量，再当 awk 参数反复传，
-# 在 ash 里会慢到不可用（每个字段一次，实测直接超时）。
-# 改为一次性把 authors / apps 两段各切成「一行一个对象」的临时文件，
-# 之后所有查询都是 grep 单个文件，几十毫秒。
+# 取 author 对象里的数值字段
 REG_DIR=""
 reg_prepare() {
   local f="$1"
   # REG_DIR 用固定路径，不靠变量在函数/管道间传递。
-  # collect 会在管道子 shell 里执行，函数内赋值传不出来，
-  # 用固定路径后任何子 shell 都能直接访问。
   REG_DIR="${TMPD:-$MODDIR/data/.fetch.tmp}/reg"
   mkdir -p "$REG_DIR" 2>/dev/null
   [ -f "$REG_DIR/.done" ] && return 0
   $BB tr -d '\n\r' <"$f" 2>/dev/null >"$REG_DIR/flat.txt"
-  # authors 段：每个对象一行（以 "id": 起，到下一个 "id": 前）
+  # authors 段：每个对象一行
   $BB awk '{
     n = split($0, a, /"id": "/)
     for (i = 2; i <= n; i++) { s = a[i]; sub(/".*/,"",s); print s "\t" a[i] }
@@ -273,7 +247,7 @@ reg_author_num() {
   pick_num "$blk" "$key"
 }
 
-# 取 app 维度下某 pkg 的 sources（author 列表 + base）
+# 取 app 维度下某 pkg 的 sources
 reg_app_sources() {
   local f="$1" pkg="$2" flat blk
   flat=$($BB tr -d '\n\r' <"$f" 2>/dev/null)
@@ -296,9 +270,7 @@ reg_app_sources() {
 
 emit_author() {
   local id="$1" regfile="$2" base="$3" blk pkg
-  # author 级目标直接用该人的合并文件 __all__*.txt：
-  # 42 个 APP 逐个下载要 84 次请求，会拖到超时。
-  # 合并文件由 tools/build-registry.py 预生成，一次请求搞定。
+  # author 级目标直接用该人的合并文件 __all__*.txt
   reg_prepare "$regfile"
   blk=$(grep -F "$id$TAB" "$REG_DIR/authors.tsv" 2>/dev/null | head -1 | cut -f2-)
   [ -z "$blk" ] && return 1
@@ -310,8 +282,6 @@ emit_author() {
 emit_app() {
   local pkg="$1" regfile="$2" onlyauthor="$3" blk a b
   # 直接查 apps.tsv 里含 "author" 的那行。
-  # 不能用 RS="{" 在整份 JSON 里找：authors 段的 apps 数组里也有
-  # "pkg": "<pkg>"，会先命中那里，而那里没有 author 字段。
   reg_prepare "$regfile"
   blk=$(grep -F "$pkg$TAB" "$REG_DIR/apps.tsv" 2>/dev/null | grep 'author' | head -1 | cut -f2-)
   [ -z "$blk" ] && return 1
@@ -354,8 +324,6 @@ do_list_json() {
     app)
       printf '{"ok":true,"by":"app","items":['
       # 每个 APP 一行，带各来源条数，按总条数降序。
-      # 之前只抽 author 不抽条数：界面看不出这个 APP 有多少规则，
-      # 排序也退化成字母序（.um 1 条排第一，夸克 10 条反而靠后）。
       grep 'author' "$REG_DIR/apps.tsv" 2>/dev/null | awk -F'	' \
         -v af="$author_filter" -v pk="$app_filter" '
         {
@@ -405,8 +373,6 @@ do_list() {
   local regfile="$TMPD/registry.json"
 
   # JSON 模式：只输出机器可解析的数据，不带任何说明文字。
-  # 前端按行切分人类可读输出会把「地址:」「(使用缓存…)」「预览：」等
-  # 提示行也当成数据条目，界面上就会冒出一堆假「上传人」。
   if [ "$out_json" = "1" ]; then
     load_registry "$registry_url" "$regfile" 2>/dev/null || {
       printf '{"ok":false,"error":"registry 拉取失败"}\n'
@@ -441,12 +407,11 @@ do_list() {
       ;;
     app)
       # 一次 awk 生成全部行，不逐行起 grep/sed。
-      # 原实现 84 行 × 2 次 grep = 168 个子进程，实测 2.7 秒。
       reg_prepare "$regfile"
       printf '%-38s %-16s %s\n' "包名" "名称" "来源（上传人）"
       printf '%s\n' "--------------------------------------------------------------------------"
       # apps.tsv 每行是 "<pkg>\t<该 pkg 的对象片段>"
-      # 过滤掉不含 author 的行（那是 authors 段里的 apps 数组，没有来源信息）
+      # 过滤掉不含 author 的行
       grep 'author' "$REG_DIR/apps.tsv" 2>/dev/null \
         | awk -F'\t' -v af="$author_filter" -v pk="$app_filter" '{
             pkg = $1
@@ -472,7 +437,7 @@ do_list() {
       printf '%s\n' "--------------------------------------------------------------------------"
       ;;
     *)
-      # 默认按规则集（整份配置）列出
+      # 默认按规则集列出
       printf '%-18s %-10s %s\n' "上传人" "机型" "整份规则"
       printf '%s\n' "----------------------------------------------------------------"
       reg_authors "$regfile" | while IFS= read -r id; do
@@ -518,8 +483,7 @@ collect() {
         emit_app "$pkg" "$regfile" "$onlya"
         ;;
       *)
-        # 裸 ID 当作上传人处理：WebUI 的「预览」传的就是 author 名，
-        # 不带 author: 前缀，原来直接落到"无法识别"分支。
+        # 裸 ID 当作上传人处理：WebUI 的「预览」传的就是 author 名
         if grep -qF "$t$TAB" "$REG_DIR/authors.tsv" 2>/dev/null; then
           emit_author "$t" "$regfile" "$(reg_author_field "$regfile" "$t" base)"
         else
@@ -556,9 +520,7 @@ do_show() {
     : >"$TMPD/found.flag"
     echo "---- $kind · $url"
     echo "      $n 条"
-    # 预览输出压到极小：KSU 的 webui exec 回传大段文本时回调可能不触发，
-    # 前端表现为「点了没反应」。这里只回前 3 条 + 总数，
-    # 要看全部用命令行的 --all。
+    # 预览输出压到极小：KSU 的 webui exec 回传大段文本时回调可能不触发
     _lim=3
     [ "$show_all" = "1" ] && _lim=100000
     grep -v '^#' "$TMPD/one.txt" 2>/dev/null | grep . | head -n "$_lim" | sed 's/^/     /'
@@ -618,11 +580,6 @@ do_pull() {
   [ -f "$TMPD/raw.white" ] && sort -u "$TMPD/raw.white" >"$mw"
 
   local tb tw
-  # 2026-11-30 修：原来写的是
-  #   tb=$(grep -c . "$mb" 2>/dev/null || echo 0)
-  # grep -c 在空文件上会输出 0 但退出码为 1，于是 || echo 0 再追加一个 0，
-  # 变量变成 "0\n0"，日志里就成了「黑 10 / 白 0 换行 0」这种断行。
-  # 改用显式判空，不再依赖退出码。
   if [ -s "$mb" ]; then tb=$(grep -c . "$mb" 2>/dev/null); else tb=0; fi
   if [ -s "$mw" ]; then tw=$(grep -c . "$mw" 2>/dev/null); else tw=0; fi
   case "$tb" in ''|*[!0-9]*) tb=0 ;; esac
@@ -641,10 +598,6 @@ do_pull() {
     while IFS= read -r line; do
       [ -z "$line" ] && continue
       if [ "$f" = "$mw" ]; then
-        # 白名单是"保护"语义，写 /data/adb/modules/<模块>/ 属于合法的模块自保条目。
-        # 原来复用 is_dangerous_path 判黑名单的标准，把 /data/adb/* 一并拒掉，
-        # 结果在线规则集只要带自保条目就永远导不进来（报"含危险路径 /data/adb/"）。
-        # 白名单只拦根级与系统树，不拦 /data/adb/modules/<具体模块>。
         case "$line" in
         ''|'/'|'/data'|'/data/'|'/storage'|'/storage/'|'/sdcard'|'/sdcard/'|\
         '/system'|'/system/'|'/vendor'|'/vendor/'|'/product'|'/product/')
@@ -690,9 +643,6 @@ apply_one() {
   before=$(grep -v '^#' "$target" 2>/dev/null | grep -c .)
 
   # 关键：先在临时文件里拼好完整内容，最后用 mv 原子替换。
-  # 原实现 replace 分支用 cp -f 直接覆盖目标，
-  # 中途被 kill（超时、息屏冻结）会留下半成品 ——
-  # 实测把 blacklist.txt 写成了 0 条。
   work="$TMPD/apply.$label.tmp"
   : >"$work" || return 1
 
@@ -713,7 +663,7 @@ apply_one() {
     added=-1
   fi
 
-  # 白名单补自保条目（写进临时文件，不碰目标）
+  # 白名单补自保条目
   if [ "$target" = "$White_List" ]; then
     for p in \
       /data/media/0/Android/RegularlyClean/ \
