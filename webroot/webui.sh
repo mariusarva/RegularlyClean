@@ -74,7 +74,22 @@ case "$1" in
 # 在线拉取黑名单 / 白名单
 rules-list)
   shift 2>/dev/null
-  sh "$MODDIR/rules_fetch.sh" list "$@" 2>&1
+  # 结果缓存：同一维度一小时内直接回文件，不再每次解析 23KB registry
+  _lc="$MODDIR/data/.list.cache"
+  _key=$(printf '%s' "$*" | tr '/ ' '__')
+  _cf="$_lc.$_key"
+  if [ -f "$_cf" ] && [ -s "$_cf" ]; then
+    _age=$(( $(date +%s) - $(stat -c %Y "$_cf" 2>/dev/null || echo 0) ))
+    if [ "$_age" -lt 3600 ]; then
+      cat "$_cf"
+      exit 0
+    fi
+  fi
+  _out=$(sh "$MODDIR/rules_fetch.sh" list "$@" 2>&1)
+  if [ -n "$_out" ]; then
+    printf '%s\n' "$_out" > "$_cf" 2>/dev/null
+  fi
+  printf '%s\n' "$_out"
   ;;
 rules-show)
   shift 2>/dev/null
@@ -299,31 +314,6 @@ preview-status)
     if [ "$done_n" -gt 0 ]; then
       printf 'DONE:%s\n' "$($BB sed -n 's/^EXIT://p' /data/local/tmp/.rc_preview.out | head -1)"
       $BB grep -vE '^PROGRESS:|^EXIT:' /data/local/tmp/.rc_preview.out 2>/dev/null
-    else
-      echo "RUNNING"
-    fi
-  else
-    echo "NONE"
-  fi
-  ;;
-
-# 规则自检：黑名单语法、白名单失效条目、危险路径
-check)
-  rm -f /data/local/tmp/.rc_progress /data/local/tmp/.rc_check.out 2>/dev/null
-  : >/data/local/tmp/.rc_check.out
-  setsid sh -c "nsenter -t 1 -m -- $BB sh '$MODDIR/preview.sh' --check >/data/local/tmp/.rc_check.out 2>&1; echo \"EXIT:\$?\" >>/data/local/tmp/.rc_check.out" \
-    </dev/null >/dev/null 2>&1 &
-  echo ok
-  ;;
-
-# 查询自检任务状态
-check-status)
-  if [ -f /data/local/tmp/.rc_check.out ]; then
-    done_n=$($BB grep -c '^EXIT:' /data/local/tmp/.rc_check.out 2>/dev/null | tr -dc 0-9)
-    [ -z "$done_n" ] && done_n=0
-    if [ "$done_n" -gt 0 ]; then
-      printf 'DONE:%s\n' "$($BB sed -n 's/^EXIT://p' /data/local/tmp/.rc_check.out | head -1)"
-      $BB grep -vE '^PROGRESS:|^EXIT:' /data/local/tmp/.rc_check.out 2>/dev/null
     else
       echo "RUNNING"
     fi
@@ -561,7 +551,7 @@ clear-rules)
   ;;
 
 *)
-  echo "usage: webui.sh {status|get|setconf|stage-reset|stage-add|stage-commit|run|pause|resume|rotate|apply|clearlog|backup|backups|restore|delbackup|preview|check|autogen|clear-rules}" >&2
+  echo "usage: webui.sh {status|get|setconf|stage-reset|stage-add|stage-commit|run|pause|resume|rotate|apply|clearlog|backup|backups|restore|delbackup|preview|autogen|clear-rules}" >&2
   exit 1
   ;;
 esac
