@@ -1,7 +1,7 @@
 id=RegularlyClean
 name=定时清理
-version=1.1
-versionCode=1100
+version=1.2
+versionCode=1200
 author=Mari0us | 原作 焕晨HChen
 modifier=Mari0us
 description=CROND: [ 等待首次运行 · 可在 WebUI 点「立即清理」 ]
