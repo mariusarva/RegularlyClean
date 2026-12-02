@@ -517,7 +517,13 @@ collect() {
         emit_app "$pkg" "$regfile" "$onlya"
         ;;
       *)
-        echo "无法识别的目标: $t（应为 author:ID / app:PKG / all）" >&2
+        # 裸 ID 当作上传人处理：WebUI 的「预览」传的就是 author 名，
+        # 不带 author: 前缀，原来直接落到"无法识别"分支。
+        if grep -qF "$t$TAB" "$REG_DIR/authors.tsv" 2>/dev/null; then
+          emit_author "$t" "$regfile" "$(reg_author_field "$regfile" "$t" base)"
+        else
+          echo "无法识别的目标: $t（应为 author:ID / app:PKG / all）" >&2
+        fi
         ;;
     esac
   done
@@ -625,7 +631,19 @@ do_pull() {
     [ -s "$f" ] || continue
     while IFS= read -r line; do
       [ -z "$line" ] && continue
-      if is_dangerous_path "$line"; then bad="$line"; break 2; fi
+      if [ "$f" = "$mw" ]; then
+        # 白名单是"保护"语义，写 /data/adb/modules/<模块>/ 属于合法的模块自保条目。
+        # 原来复用 is_dangerous_path 判黑名单的标准，把 /data/adb/* 一并拒掉，
+        # 结果在线规则集只要带自保条目就永远导不进来（报"含危险路径 /data/adb/"）。
+        # 白名单只拦根级与系统树，不拦 /data/adb/modules/<具体模块>。
+        case "$line" in
+        ''|'/'|'/data'|'/data/'|'/storage'|'/storage/'|'/sdcard'|'/sdcard/'|\
+        '/system'|'/system/'|'/vendor'|'/vendor/'|'/product'|'/product/')
+          bad="$line"; break 2 ;;
+        esac
+      else
+        if is_dangerous_path "$line"; then bad="$line"; break 2; fi
+      fi
     done <"$f"
   done
   if [ -n "$bad" ]; then
