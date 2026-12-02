@@ -1,14 +1,9 @@
-#全局变量
+# 全局变量
 MODDIR=${0%/*}
 
 . "$MODDIR/utils.sh"
 
-# 2026-11-30 重写：
-#   1) utils.sh 里 crond 是 alias，脚本中不展开，直接写 `crond` 会 command not found。
-#      改为显式解析 busybox 路径。
-#   2) killCrond 用 pgrep -f regularly.d，会把调用它的 shell 自身也匹配进去，
-#      导致把自己杀掉。改用 /proc 枚举 + argv[1] 精确匹配。
-#   3) data 目录兜底，避免全新安装时规则无处写。
+# 重写
 
 mkdir -p "$crondPath" "$MODDIR/data/whitelist" "$MODDIR/data/date" 2>/dev/null
 chmod -R 0777 "$MODDIR/data" 2>/dev/null
