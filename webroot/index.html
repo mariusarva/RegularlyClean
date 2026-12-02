@@ -711,18 +711,883 @@ input:focus, textarea:focus, .ta-lg:focus{
   background:var(--m3-pill) !important;
   color:var(--m3-on) !important;
 }
+
+/* ===== 概览页压缩 ===== */
+#p0 .stats{
+  gap:8px;
+  margin-bottom:8px;
+}
+#p0 .stat{
+  padding:14px 15px !important;
+  border-radius:18px !important;
+}
+#p0 .stat .n{
+  font-size:26px !important;
+  font-weight:600 !important;
+  letter-spacing:-.8px !important;
+  line-height:1.1 !important;
+}
+#p0 .stat .t,
+#p0 .stat .lb{
+  font-size:11px !important;
+  margin-top:2px !important;
+  color:var(--m3-on-var) !important;
+}
+
+#p0 .card{
+  padding:14px 15px !important;
+  margin-bottom:8px !important;
+  border-radius:18px !important;
+}
+#p0 .card h3{
+  font-size:13px !important;
+  font-weight:600 !important;
+  margin:0 0 8px !important;
+  color:var(--m3-on-var) !important;
+}
+#p0 .row{
+  padding:7px 0 !important;
+}
+#p0 .row .k,
+#p0 .row .v{
+  font-size:12.5px !important;
+}
+#p0 .row .k{ color:var(--m3-on-var) !important }
+#p0 .row .v{ font-weight:500 !important }
+
+/* 说明文字收起来，需要时看文档 */
+#p0 .hint{ display:none !important }
+
+#p0 .btn{
+  padding:11px 16px !important;
+  font-size:13.5px !important;
+  font-weight:600 !important;
+}
+#p0 .btns{
+  gap:8px !important;
+}
+#p0 .btns + .btns{
+  margin-top:8px !important;
+}
+#p0 .desc{
+  font-size:11.5px !important;
+  line-height:1.55 !important;
+  color:var(--m3-on-var) !important;
+  margin-bottom:10px !important;
+}
+#p0 #progWrap{
+  margin-top:8px !important;
+}
+
+
+/* 概览页两列网格 */
+#p0 .grid2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0 14px;
+}
+#p0 .grid2 .row{
+  border-bottom:0 !important;
+  padding:5px 0 !important;
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:6px;
+  min-width:0;
+}
+#p0 .grid2 .row .k{
+  font-size:11.5px !important;
+  white-space:nowrap;
+}
+#p0 .grid2 .row .v{
+  font-size:11.5px !important;
+  text-align:right;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#p0 .grid2btn{
+  display:grid !important;
+  grid-template-columns:1fr 1fr;
+  gap:8px !important;
+  margin-top:10px !important;
+}
+#p0 .grid2btn .btn{
+  width:100%;
+  padding:11px 8px !important;
+  font-size:13px !important;
+}
+
+
+/* ===== 计划页压缩 ===== */
+#p1 .card{
+  padding:13px 15px !important;
+  margin-bottom:7px !important;
+  border-radius:18px !important;
+}
+#p1 .card h3{
+  font-size:12.5px !important;
+  font-weight:600 !important;
+  margin:0 0 9px !important;
+  color:var(--m3-on-var) !important;
+}
+
+/* 表单行水平化：标签在左、控件在右 */
+#p1 .f{
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  margin-bottom:7px !important;
+}
+#p1 .f .lb{
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+}
+#p1 .f .lb b{
+  font-size:12.5px !important;
+  font-weight:500 !important;
+  color:var(--m3-on) !important;
+  letter-spacing:0 !important;
+  line-height:1.3;
+}
+#p1 .f .lb i{
+  font-size:10px !important;
+  font-style:normal !important;
+  color:var(--m3-on-var) !important;
+  line-height:1.2;
+}
+
+#p1 .f input[type=number],
+#p1 .f input[type=text]{
+  flex:0 0 auto !important;
+  width:96px !important;
+  padding:8px 11px !important;
+  font-size:12.5px !important;
+  text-align:right !important;
+  border-radius:11px !important;
+}
+#p1 .f .seg{
+  flex:0 0 auto !important;
+  width:126px !important;
+}
+#p1 .f .seg button{
+  padding:7px 0 !important;
+  font-size:11.5px !important;
+}
+
+/* 多行输入独占一行，限高内部滚 */
+#p1 .f:has(textarea){
+  flex-wrap:wrap !important;
+  align-items:flex-start !important;
+}
+#p1 .f:has(textarea) .lb{
+  flex-basis:100% !important;
+  margin-bottom:5px;
+}
+#p1 .f textarea{
+  width:100% !important;
+  flex-basis:100% !important;
+  padding:9px 11px !important;
+  font-size:12px !important;
+  border-radius:11px !important;
+  height:74px !important;
+  min-height:74px !important;
+  resize:none;
+}
+
+#p1 .hint{ display:none !important }
+#p1 .btns{ gap:7px !important; margin-top:7px !important }
+#p1 .btn{
+  padding:9px 14px !important;
+  font-size:12.5px !important;
+}
+
+/* ===== 黑名单 / 白名单 / 规则集：文本域限高，页面不滚 ===== */
+#p2 .card, #p3 .card, #p6 .card{
+  padding:13px 15px !important;
+  margin-bottom:7px !important;
+  border-radius:18px !important;
+}
+#p2 .card h3, #p3 .card h3, #p6 .card h3{
+  font-size:12.5px !important;
+  font-weight:600 !important;
+  margin:0 0 8px !important;
+  color:var(--m3-on-var) !important;
+}
+#p2 .hint, #p3 .hint, #p6 .hint{ display:none !important }
+
+#p2 .ta-lg, #p3 .ta-lg{
+  min-height:120px !important;
+  font-size:11.5px !important;
+  line-height:1.5 !important;
+  padding:9px 11px !important;
+  border-radius:12px !important;
+  resize:none;
+}
+#p2 .meter, #p3 .meter{
+  font-size:10.5px !important;
+  padding:6px 0 0 !important;
+  color:var(--m3-on-var) !important;
+}
+#p2 .btns, #p3 .btns, #p6 .btns{
+  gap:6px !important;
+  margin-top:8px !important;
+  flex-wrap:wrap;
+}
+#p2 .btn, #p3 .btn, #p6 .btn{
+  padding:9px 13px !important;
+  font-size:12.5px !important;
+}
+
+/* 规则集卡片紧凑 */
+#p6 .ruleset{
+  padding:11px 12px !important;
+  margin-bottom:7px !important;
+  border-radius:14px !important;
+}
+#p6 .rsname{
+  font-size:13px !important;
+}
+#p6 .mini{
+  padding:6px 13px !important;
+  font-size:11.5px !important;
+}
+
+
+/* 顶部状态行收起（保留 DOM，JS 仍可更新） */
+#subdesc{ display:none !important }
+header .htxt p{ display:none !important }
+header .htxt h1{ margin:0 !important }
+
+
+/* ===== 备份页：列表限高内部滚 ===== */
+#p4 .hint{ display:none !important }
+#p4 .card{
+  padding:13px 15px !important;
+  margin-bottom:7px !important;
+  border-radius:18px !important;
+}
+#p4 .card h3{
+  font-size:12.5px !important;
+  font-weight:600 !important;
+  margin:0 0 8px !important;
+  color:var(--m3-on-var) !important;
+}
+#p4 .btns{ gap:6px !important; margin-top:7px !important }
+#p4 .btn{
+  padding:9px 13px !important;
+  font-size:12.5px !important;
+}
+#p4 .meter{
+  font-size:10.5px !important;
+  padding:6px 0 !important;
+  color:var(--m3-on-var) !important;
+}
+#p4 #bkList{
+
+  min-height:96px;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
+#p4 .bkrow{
+  padding:10px 11px !important;
+  margin-bottom:6px !important;
+  border-radius:12px !important;
+}
+#p4 .bkinfo{
+  font-size:12px !important;
+  line-height:1.45 !important;
+}
+#p4 .bkact .mini{
+  padding:6px 11px !important;
+  font-size:11.5px !important;
+}
+
+
+/* 规则集页：说明卡内容被收起后成了空卡，整张隐藏 */
+#p6 > .card:last-of-type{ display:none !important }
+
+/* 日志页：正文高度扣掉 header + 卡片标题 + 按钮 + 底栏，按钮不再被遮 */
+
+#p5 .card{
+  padding:13px 15px !important;
+  margin-bottom:7px !important;
+  border-radius:18px !important;
+}
+#p5 .card h3{
+  font-size:12.5px !important;
+  margin:0 0 8px !important;
+  color:var(--m3-on-var) !important;
+}
+#p5 .btns{ gap:7px !important; margin-top:7px !important }
+#p5 .grid2btn{
+  display:grid !important;
+  grid-template-columns:1fr 1fr;
+  gap:7px !important;
+  margin-top:12px !important;
+}
+#p5 .grid2btn .btn{ width:100%; }
+#p5 > .card:last-of-type #segLogLines{
+  display:grid !important;
+  grid-template-columns:1fr 1fr !important;
+  width:100% !important;
+  box-sizing:border-box;
+  border-radius:12px !important;
+  padding:2px !important;
+  margin:10px 0 0 !important;
+}
+#p5 > .card:last-of-type #segLogLines button{
+  width:100% !important;
+  padding:8px 0 !important;
+  font-size:12.5px !important;
+  white-space:nowrap !important;
+  border-radius:9px !important;
+}
+#p5 .btn{
+  padding:9px 13px !important;
+  font-size:12.5px !important;
+}
+#p5 .meter{ font-size:10.5px !important; padding:5px 0 !important }
+
+/* 计划页：再压一档，尽量一屏放下 */
+#p1 .card{
+  padding:11px 14px !important;
+  margin-bottom:6px !important;
+}
+#p1 .card h3{
+  font-size:12px !important;
+  margin:0 0 7px !important;
+}
+#p1 .f{
+  margin-bottom:6px !important;
+  gap:8px !important;
+}
+#p1 .f .lb b{ font-size:12px !important }
+#p1 .f .lb i{ font-size:9.5px !important }
+#p1 .f input[type=number],
+#p1 .f input[type=text]{
+  padding:7px 10px !important;
+  font-size:12px !important;
+  width:92px !important;
+}
+#p1 .f textarea{
+  height:64px !important;
+  min-height:64px !important;
+  font-size:11.5px !important;
+}
+#p1 .btn{
+  padding:8px 13px !important;
+  font-size:12px !important;
+}
+
+
+/* 顶部标题显示当前页名 */
+header .htxt{ text-align:center !important }
+header .htxt h1#pageTitle{
+  font-size:15px !important;
+  font-weight:600 !important;
+  letter-spacing:-.2px !important;
+  text-align:center !important;
+  margin:0 !important;
+  color:var(--m3-on) !important;
+}
+
+
+/* 顶部三栏：左模块名 / 中页名 / 右主题+状态 */
+header{
+  position:relative !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+}
+header .hleft{
+  font-size:18px !important;
+  font-weight:700 !important;
+  color:var(--m3-on) !important;
+  white-space:nowrap;
+  flex:0 0 auto;
+  letter-spacing:-.1px;
+}
+header .hleft #ver{
+  font-size:11px !important;
+  font-weight:400 !important;
+  color:var(--m3-on-var) !important;
+  margin-left:3px;
+}
+header h1#pageTitle{
+  position:absolute !important;
+  left:50% !important;
+  transform:translateX(-50%) !important;
+  margin:0 !important;
+  font-size:13px !important;
+  font-weight:500 !important;
+  letter-spacing:-.2px !important;
+  color:var(--m3-on-var) !important;
+  white-space:nowrap !important;
+  pointer-events:none;
+  text-align:center !important;
+}
+header .hright{
+  display:flex !important;
+  align-items:center !important;
+  gap:8px !important;
+  flex:0 0 auto;
+}
+/* 页面指示点去掉 */
+#dots, .dots{ display:none !important }
+
+
+/* 计划页：标签与范围同行，避免两行占高 */
+#p1 .f .lb{
+  flex-direction:row !important;
+  align-items:baseline !important;
+  gap:6px !important;
+}
+#p1 .f .lb b{
+  font-size:12.5px !important;
+  font-weight:500 !important;
+}
+#p1 .f .lb i{
+  font-size:10px !important;
+  color:var(--m3-on-var) !important;
+}
+/* 表单行再收一点 */
+#p1 .f{
+  margin-bottom:5px !important;
+}
+#p1 .f + .f{
+  border-top:1px solid var(--m3-card-2);
+  padding-top:7px;
+}
+/* 卡片标题弱化，靠内容说话 */
+#p1 .card h3{
+  font-size:11.5px !important;
+  font-weight:500 !important;
+  letter-spacing:.2px;
+  margin:0 0 6px !important;
+  opacity:.75;
+}
+
+
+/* 计划页：两个数值项用 grid 并排，避免 inline-flex 压塌行高 */
+#p1 .f2{
+  display:grid !important;
+  grid-template-columns:1fr 1fr;
+  gap:0 12px;
+  border-top:1px solid var(--m3-card-2);
+  padding-top:7px;
+}
+#p1 .f2 .f{
+  margin-bottom:0 !important;
+  border-top:0 !important;
+  padding-top:0 !important;
+  min-width:0;
+}
+#p1 .f2 .f .lb{
+  flex-direction:row !important;
+  align-items:baseline;
+  gap:4px;
+  min-width:0;
+}
+#p1 .f2 .f .lb b{
+  font-size:11.5px !important;
+  white-space:nowrap;
+}
+#p1 .f2 .f .lb i{
+  font-size:9px !important;
+}
+#p1 .f2 .f input{
+  width:62px !important;
+  padding:6px 8px !important;
+  font-size:11.5px !important;
+}
+
+
+/* 运行状态：长值跨列，整体更紧凑 */
+#p0 .grid2 .row.full{
+  grid-column:1 / -1;
+  border-bottom:1px solid var(--m3-card-2) !important;
+  padding:6px 0 !important;
+}
+#p0 .grid2 .row.full .v{
+  text-align:left !important;
+  margin-left:auto;
+  font-family:ui-monospace,Menlo,monospace;
+  font-size:11px !important;
+  letter-spacing:0;
+  color:var(--m3-on-var) !important;
+}
+/* 两列里的键值再收一点，避免和满宽行打架 */
+#p0 .grid2 .row:not(.full){
+  padding:5px 0 !important;
+}
+#p0 .grid2 .row:not(.full) .v{
+  font-variant-numeric:tabular-nums;
+}
+
+
+/* 运行状态：进程值只留 PID，未运行时用错误色提示 */
+#p0 .grid2 .row .v{
+  font-variant-numeric:tabular-nums;
+}
+#p0 .grid2 .row .v.run{
+  color:var(--m3-on) !important;
+  font-weight:500;
+}
+#p0 .grid2 .row .v.stop{
+  color:var(--m3-err) !important;
+  font-weight:500;
+}
+
+
+/* 计划页：压到一屏 */
+#p1{
+  padding-top:2px !important;
+}
+#p1 .card{
+  padding:10px 12px !important;
+  margin-bottom:6px !important;
+  border-radius:16px !important;
+}
+#p1 .card h3{
+  font-size:11px !important;
+  font-weight:500 !important;
+  margin:0 0 5px !important;
+  opacity:.7;
+  letter-spacing:.3px;
+}
+#p1 .f{
+  margin-bottom:4px !important;
+  gap:6px !important;
+}
+#p1 .f + .f{
+  padding-top:4px !important;
+}
+#p1 .f .lb{
+  gap:5px !important;
+}
+#p1 .f .lb b{
+  font-size:11.5px !important;
+  line-height:1.25;
+}
+#p1 .f .lb i{
+  font-size:9px !important;
+}
+#p1 .f input[type=number],
+#p1 .f input[type=text]{
+  width:78px !important;
+  padding:6px 9px !important;
+  font-size:11.5px !important;
+  border-radius:9px !important;
+}
+#p1 .f .seg{
+  width:108px !important;
+}
+#p1 .f .seg button{
+  padding:6px 0 !important;
+  font-size:10.5px !important;
+}
+#p1 .f textarea{
+  height:50px !important;
+  min-height:50px !important;
+  padding:7px 9px !important;
+  font-size:10.5px !important;
+  border-radius:9px !important;
+  line-height:1.45 !important;
+}
+#p1 .f:has(textarea){
+  margin-bottom:2px !important;
+}
+#p1 .f:has(textarea) .lb{
+  margin-bottom:3px !important;
+}
+/* 两列数值行 */
+#p1 .f2{
+  gap:0 8px !important;
+  padding-top:5px !important;
+}
+#p1 .f2 .f .lb b{ font-size:11px !important }
+#p1 .f2 .f input{ width:56px !important; padding:6px 7px !important }
+
+#p1 .btns{
+  margin-top:6px !important;
+  gap:6px !important;
+}
+#p1 .btn{
+  padding:8px 12px !important;
+  font-size:11.5px !important;
+  border-radius:12px !important;
+}
+
+
+
+
+/* 日志页：两卡一屏，日志框吃剩余高度 */
+#p5{
+  display:flex !important;
+  flex-direction:column !important;
+  overflow:hidden !important;
+  padding-bottom:calc(8px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), 12px)) !important;
+}
+/* 轮转设置：压到最小 */
+#p5 > .card:first-of-type{
+  flex:0 0 auto;
+  padding:10px 12px !important;
+  margin-bottom:6px !important;
+  border-radius:16px !important;
+}
+#p5 > .card:first-of-type h3{
+  font-size:11px !important;
+  margin:0 0 5px !important;
+  opacity:.7;
+}
+#p5 > .card:first-of-type .f{
+  margin-bottom:3px !important;
+  gap:6px !important;
+}
+#p5 > .card:first-of-type .f + .f{
+  padding-top:3px !important;
+}
+#p5 > .card:first-of-type .lb b{
+  font-size:11.5px !important;
+}
+#p5 > .card:first-of-type .lb i{
+  font-size:9px !important;
+}
+#p5 > .card:first-of-type .seg{
+  width:104px !important;
+}
+#p5 > .card:first-of-type .seg button{
+  padding:5px 0 !important;
+  font-size:10.5px !important;
+}
+#p5 > .card:first-of-type input[type=number]{
+  width:74px !important;
+  padding:5px 9px !important;
+  font-size:11.5px !important;
+}
+#p5 > .card:first-of-type .btns{
+  margin-top:5px !important;
+  gap:6px !important;
+}
+#p5 > .card:first-of-type .btn{
+  padding:7px 12px !important;
+  font-size:11.5px !important;
+}
+
+/* 日志卡：纵向 flex，正文吃掉剩余高度 */
+#p5 > .card:last-of-type{
+  flex:1 1 auto !important;
+  display:flex !important;
+  flex-direction:column !important;
+  min-height:0 !important;
+  margin-bottom:0 !important;
+  padding:10px 12px !important;
+  border-radius:16px !important;
+  overflow:hidden;
+}
+#p5 > .card:last-of-type h3{
+  flex:0 0 auto;
+  font-size:11px !important;
+  margin:0 0 5px !important;
+  opacity:.7;
+}
+#p5 > .card:last-of-type .meter{
+  flex:0 0 auto;
+  font-size:10px !important;
+  padding:3px 0 !important;
+}
+#p5 pre.log{
+  flex:1 1 0 !important;
+  height:0 !important;
+  max-height:none !important;
+  min-height:60px !important;
+  font-size:10.5px !important;
+  line-height:1.45 !important;
+  padding:8px 10px !important;
+  margin:5px 0 0 !important;
+}
+#p5 > .card:last-of-type .btns{
+  flex:0 0 auto;
+  margin-top:6px !important;
+  gap:6px !important;
+}
+#p5 > .card:last-of-type .btn{
+  padding:8px 11px !important;
+  font-size:11.5px !important;
+  min-width:0 !important;
+  flex:1 1 0;
+}
+
+
+/* 日志页修正：按钮不换行、hint 收走、正文完整可见 */
+#p5 .hint{ display:none !important }
+#p5{
+  height:100% !important;
+}
+/* 四个操作按钮排两行两列，文字不再被挤断 */
+#p5 > .card:last-of-type .btns{
+  display:grid !important;
+  grid-template-columns:1fr 1fr !important;
+  gap:6px !important;
+}
+#p5 > .card:last-of-type .btn{
+  white-space:nowrap !important;
+  padding:8px 4px !important;
+  font-size:11px !important;
+  min-width:0 !important;
+  width:100%;
+}
+/* 正文区确保可压缩、可滚动 */
+#p5 pre.log{
+  min-height:60px !important;
+  overflow-y:auto !important;
+}
+
+
+/* 日志页：设置折叠，日志占满 */
+#p5 details#rotCard{
+  flex:0 0 auto !important;
+  padding:0 !important;
+  margin-bottom:6px !important;
+  border-radius:16px !important;
+  overflow:hidden;
+}
+#p5 details#rotCard > summary{
+  list-style:none;
+  cursor:pointer;
+  padding:11px 12px;
+  font-size:11.5px;
+  font-weight:500;
+  color:var(--m3-on-var);
+  position:relative;
+  user-select:none;
+}
+#p5 details#rotCard > summary::-webkit-details-marker{ display:none }
+#p5 details#rotCard > summary::after{
+  content:"展开";
+  position:absolute;
+  right:12px; top:50%;
+  transform:translateY(-50%);
+  font-size:10px;
+  color:var(--m3-on-var);
+  opacity:.8;
+}
+#p5 details#rotCard[open] > summary::after{ content:"收起" }
+#p5 details#rotCard > label.f,
+#p5 details#rotCard > .btns{
+  padding-left:12px !important;
+  padding-right:12px !important;
+}
+#p5 details#rotCard > .btns{ padding-bottom:11px !important }
+
+/* 轮转设置重排：一行开关（跨两列）+ 两列数值 + 一行按钮 */
+#p5 details#rotCard > .rot-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px 10px;
+  padding:0 12px 10px;
+}
+#p5 details#rotCard > .rot-grid > label.f{ margin:0 !important }
+#p5 details#rotCard > .rot-grid > label.f:first-child{
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+#p5 details#rotCard > .rot-grid > label.f:first-child .lb{ margin:0; flex:1 1 auto }
+#p5 details#rotCard > .rot-grid > label.f:first-child .seg{ flex:0 0 96px }
+#p5 details#rotCard > .rot-grid input{
+  width:100% !important;
+  box-sizing:border-box;
+  padding:8px 10px !important;
+  font-size:12.5px !important;
+  border-radius:10px !important;
+}
+#p5 details#rotCard #segLogAuto{ background:var(--m3-pill) !important; border-radius:9px !important; padding:2px !important }
+#p5 details#rotCard #segLogAuto button{ padding:6px 0 !important; font-size:12px !important; border-radius:7px !important }
+#p5 details#rotCard > .rot-btns{
+  display:grid !important;
+  grid-template-columns:1fr 1fr;
+  gap:7px !important;
+  padding:0 12px 11px !important;
+}
+#p5 details#rotCard > .rot-btns .btn{ width:100% }
+
+
+/* 黑/白名单页：改弹性布局，文本域吃剩余高度，不再靠 calc 硬算 */
+#p2, #p3{
+  display:flex !important;
+  flex-direction:column !important;
+  overflow:hidden !important;
+  height:100% !important;
+  padding-bottom:calc(8px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), 12px)) !important;
+}
+#p2 > .card, #p3 > .card{
+  display:flex !important;
+  flex-direction:column !important;
+  min-height:0 !important;
+  margin-bottom:6px !important;
+}
+#p2 > .card:first-of-type{ flex:3 1 0 !important }
+#p2 > .card:last-of-type{ flex:2 1 0 !important; margin-bottom:0 !important }
+#p3 > .card:last-of-type{ flex:1 1 0 !important; margin-bottom:0 !important }
+#p2 > .card > h3, #p3 > .card > h3{ flex:0 0 auto }
+#p2 > .card > .meter, #p3 > .card > .meter{ flex:0 0 auto }
+#p2 > .card > .btns, #p3 > .card > .btns{ flex:0 0 auto }
+#p2 .ta-lg, #p3 .ta-lg{
+  flex:1 1 0 !important;
+  height:0 !important;
+  min-height:60px !important;
+  max-height:none !important;
+}
+
+
+/* 备份页：同样改弹性布局 */
+#p4{
+  display:flex !important;
+  flex-direction:column !important;
+  overflow:hidden !important;
+  height:100% !important;
+  padding-bottom:calc(8px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), 12px)) !important;
+}
+#p4 > .card:first-of-type{ flex:0 0 auto !important }
+#p4 > .card:last-of-type{
+  flex:1 1 auto !important;
+  display:flex !important;
+  flex-direction:column !important;
+  min-height:0 !important;
+  margin-bottom:0 !important;
+}
+#p4 > .card:last-of-type > h3,
+#p4 > .card:last-of-type > .btns,
+#p4 > .card:last-of-type > .meter{ flex:0 0 auto }
+#p4 #bkList{
+  flex:1 1 0 !important;
+  height:0 !important;
+  max-height:none !important;
+  min-height:60px !important;
+  overflow-y:auto !important;
+}
+
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">清</div>
-  <div class="htxt">
-    <h1>定时清理 <span id="ver" style="font-weight:400;color:var(--dim);font-size:11px"></span></h1>
-    <p id="subdesc">正在读取模块状态…</p>
+  <div class="hleft">定时清理 <span id="ver"></span></div>
+  <h1 id="pageTitle">概览</h1>
+  <div class="hright">
+    <button class="themebtn" id="btnTheme" title="主题">◐</button>
+    <div class="pid" id="pid">—</div>
   </div>
-  <button class="themebtn" id="btnTheme" title="主题">◐</button>
-  <div class="pid" id="pid">—</div>
+  <p id="subdesc" hidden>正在读取模块状态…</p>
 </header>
 
 <nav id="nav">
@@ -757,21 +1622,21 @@ input:focus, textarea:focus, .ta-lg:focus{
 
     <div class="card">
       <h3><span class="bar"></span>运行状态</h3>
-      <div class="row"><span class="k">定时进程 crond</span><span class="v" id="rCrond">—</span></div>
-      <div class="row"><span class="k">守护进程</span><span class="v" id="rDaemon">—</span></div>
-      <div class="row"><span class="k">定时规则</span><span class="v" id="rCron">—</span></div>
-      <div class="row"><span class="k">当前时间</span><span class="v" id="rNow">—</span></div>
-      <div class="row"><span class="k">日志大小</span><span class="v" id="rLog">—</span></div>
+      <div class="grid2">
+        <div class="row"><span class="k">crond</span><span class="v" id="rCrond">—</span></div>
+        <div class="row"><span class="k">守护进程</span><span class="v" id="rDaemon">—</span></div>
+        <div class="row full"><span class="k">定时规则</span><span class="v" id="rCron">—</span></div>
+        <div class="row"><span class="k">当前时间</span><span class="v" id="rNow">—</span></div>
+        <div class="row"><span class="k">日志大小</span><span class="v" id="rLog">—</span></div>
+      </div>
     </div>
 
     <div class="card">
       <h3><span class="bar"></span>模块播报</h3>
       <div class="desc" id="desc">—</div>
-      <div class="btns" style="margin-top:12px">
+      <div class="btns grid2btn">
         <button class="btn primary" id="btnRun">立即清理</button>
         <button class="btn ghost" id="btnPreview">清理预览</button>
-      </div>
-      <div class="btns" style="margin-top:10px">
         <button class="btn ghost" id="btnAuto">自动匹配规则</button>
         <button class="btn ghost" id="btnClearAll">清空全部规则</button>
       </div>
@@ -787,7 +1652,6 @@ input:focus, textarea:focus, .ta-lg:focus{
       </div>
       <p class="hint">「立即清理」= 直接跑一次 clear.sh，不动定时；<br>「重建定时」= 校验 config.ini 后重写 crond 规则并重启守护进程，会顺手清一次。<br>
         「清理预览」= 只读列出会命中哪些路径，不删任何东西；<br>
-        「规则自检」= 查黑名单语法、白名单失效条目、危险路径、配置漂移；<br>
         「自动匹配规则」= 按本机已装 APP 生成 auto_blacklist.txt，与手写规则合并生效。</p>
     </div>
   </section>
@@ -797,40 +1661,28 @@ input:focus, textarea:focus, .ta-lg:focus{
     <div class="card">
       <h3><span class="bar"></span>执行频率</h3>
       <label class="f">
-        <span class="lb"><b>minute · 每多少分钟</b><i>1 – 60</i></span>
+        <span class="lb"><b>每多少分钟</b><i>1 – 60</i></span>
         <input type="number" id="iMinute" min="1" max="60" inputmode="numeric">
       </label>
       <label class="f">
-        <span class="lb"><b>what_time · 运行时段</b><i>如 1-23 / 7-23</i></span>
+        <span class="lb"><b>运行时段</b><i>如 1-23 / 7-23</i></span>
         <input type="text" id="iTime" placeholder="1-23">
       </label>
       <label class="f" style="margin-bottom:0">
-        <span class="lb"><b>what_day · 每隔几天</b><i>1 – 31</i></span>
+        <span class="lb"><b>每隔几天</b><i>1 – 31</i></span>
         <input type="number" id="iDay" min="1" max="31" inputmode="numeric">
       </label>
       <p class="hint">crond 只认星期字段不认「每隔几天」，what_day 由守护进程自己判断，填 1 表示每天。</p>
     </div>
 
     <div class="card">
-      <h3><span class="bar"></span>安全模式</h3>
-      <label class="f">
-        <span class="lb"><b>bigfile_auto_skip · 跳过大文件</b><i>关掉更激进</i></span>
-        <div class="seg" id="segSkip"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
-      </label>
-      <label class="f" style="margin-bottom:0">
-        <span class="lb"><b>bigfile_mb · 大文件阈值</b><i>单位 MB</i></span>
-        <input type="number" id="iMb" min="1" max="9999" inputmode="numeric">
-      </label>
-    </div>
-
-    <div class="card">
       <h3><span class="bar"></span>APP 监测清理</h3>
       <label class="f">
-        <span class="lb"><b>clear_mod · 打开指定 APP 时清理</b><i></i></span>
+        <span class="lb"><b>打开 APP 时清理</b><i></i></span>
         <div class="seg" id="segMod"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
       </label>
       <label class="f">
-        <span class="lb"><b>clear_only_once · 每次只清一次</b><i></i></span>
+        <span class="lb"><b>每次只清一次</b><i></i></span>
         <div class="seg" id="segOnce"><button data-v="n">否</button><button data-v="y">是</button></div>
       </label>
       <label class="f" style="margin-bottom:6px">
@@ -844,23 +1696,15 @@ input:focus, textarea:focus, .ta-lg:focus{
     </div>
 
     <div class="card">
-      <h3><span class="bar"></span>日志轮转</h3>
+      <h3><span class="bar"></span>高级选项</h3>
       <label class="f">
-        <span class="lb"><b>log_auto · 自动轮转</b><i>每次清理前检查</i></span>
-        <div class="seg" id="segLogAuto"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
+        <span class="lb"><b>跳过大文件</b><i>关掉更激进</i></span>
+        <div class="seg" id="segSkip"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
       </label>
       <label class="f">
-        <span class="lb"><b>log_keep_lines · 保留行数</b><i>20 – 100000</i></span>
-        <input type="number" id="iKeep" min="20" max="100000" inputmode="numeric">
+        <span class="lb"><b>大文件阈值</b><i>MB</i></span>
+        <input type="number" id="iMb" min="1" max="9999" inputmode="numeric">
       </label>
-      <label class="f" style="margin-bottom:0">
-        <span class="lb"><b>log_max_kb · 大小上限</b><i>KB，8 – 1048576</i></span>
-        <input type="number" id="iMaxKb" min="8" max="1048576" inputmode="numeric">
-      </label>
-      <div class="btns" style="margin-top:12px">
-        <button class="btn" id="btnSaveLog">保存轮转设置</button>
-      </div>
-      <p class="hint">超过任一阈值就裁剪：保留最近 N 行；若仍超过大小上限，再按字节裁尾。日志按截断原文件写入，正在追加的进程不会断。</p>
     </div>
 
     <div class="card">
@@ -1010,18 +1854,36 @@ input:focus, textarea:focus, .ta-lg:focus{
 
   <!-- ============ 5 日志 ============ -->
   <section class="page" id="p5">
+    <details class="card" id="rotCard">
+      <summary>轮转设置</summary>
+      <div class="rot-grid">
+        <label class="f">
+          <span class="lb"><b>自动轮转</b></span>
+          <div class="seg" id="segLogAuto"><button data-v="n">关</button><button data-v="y">开</button></div>
+        </label>
+        <label class="f">
+          <span class="lb"><b>保留行数</b></span>
+          <input type="number" id="iKeep" min="20" max="100000" inputmode="numeric" placeholder="20–100000">
+        </label>
+        <label class="f">
+          <span class="lb"><b>大小上限</b><i>KB</i></span>
+          <input type="number" id="iMaxKb" min="8" max="1048576" inputmode="numeric" placeholder="8–1048576">
+        </label>
+      </div>
+      <div class="btns grid2btn rot-btns">
+        <button class="btn" id="btnSaveLog">保存设置</button>
+        <button class="btn ghost" id="btnRotate">按阈值轮转</button>
+      </div>
+    </details>
+
     <div class="card">
       <h3><span class="bar"></span>运行日志 log.txt</h3>
       <div class="meter"><span id="logMeta">—</span><span id="logCfg">—</span></div>
+      <div class="seg" id="segLogLines" style="margin-top:10px;width:100%;box-sizing:border-box;border-radius:12px;padding:2px;display:grid;grid-template-columns:1fr 1fr"><button data-v="300" class="on">300 行</button><button data-v="1000">1000 行</button></div>
       <pre class="out log" id="logBox">点「刷新」读取最近 300 行…</pre>
-      <div class="btns" style="margin-top:12px">
+      <div class="btns grid2btn" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px">
         <button class="btn" id="btnLog">刷新</button>
-        <button class="btn" id="btnRotate">按阈值轮转</button>
-        <button class="btn ghost" id="btnLogMore">近 1000 行</button>
         <button class="btn danger" id="btnLogClear">清空日志</button>
-      </div>
-      <div class="btns" style="margin-top:10px">
-        <button class="btn ghost" id="btnCheck">规则自检</button>
       </div>
       <p class="hint">日志写在 /data/media/0/Android/RegularlyClean/log.txt，清空只截断该文件。</p>
     </div>
@@ -1196,7 +2058,7 @@ input:focus, textarea:focus, .ta-lg:focus{
     p0: function(){ loadStatus(); },
     p6: function(){ setMode(RULES_MODE); },
     p4: function(){ loadBackups(); },
-    p5: function(){ loadLog(300); }
+    p5: function(){ loadLog(LOG_LINES); }
   };
 
   function render(){
@@ -1222,6 +2084,9 @@ input:focus, textarea:focus, .ta-lg:focus{
     if(curBtn && curBtn.scrollIntoView){
       try{ curBtn.scrollIntoView({block:"nearest", inline:"nearest"}); }catch(e){}
     }
+    var _t = navBtns[page] ? (navBtns[page].textContent || "").trim() : "";
+    var _pt = document.getElementById("pageTitle");
+    if(_pt && _t) _pt.textContent = _t;
     var fn = PAGE_ENTER[PIDS[page]];
     if(fn) fn();
   }
@@ -1270,10 +2135,14 @@ input:focus, textarea:focus, .ta-lg:focus{
       setText("desc", state.desc || "—");
       setText("ver", state.version || "");
       setText("subdesc", state.desc || "模块运行中");
-      setText("rCrond", state.crond_pid ? "运行中 · " + state.crond_pid.trim() : "未运行");
-      setText("rDaemon", state.daemon_pid ? "运行中 · " + state.daemon_pid.trim() : "未运行");
+      setText("rCrond", state.crond_pid ? state.crond_pid.trim() : "未运行");
+      setText("rDaemon", state.daemon_pid ? state.daemon_pid.trim() : "未运行");
+      var _ec = document.getElementById("rCrond");
+      if(_ec) _ec.className = "v " + (state.crond_pid ? "run" : "stop");
+      var _ed = document.getElementById("rDaemon");
+      if(_ed) _ed.className = "v " + (state.daemon_pid ? "run" : "stop");
       setText("rCron", state.cron || "未设置");
-      setText("rNow", state.now || "—");
+      setText("rNow", String(state.now || "").replace(/^\d{4}-\d{2}-\d{2}[ T]/, "") || "—");
       var ls = parseInt(state.log_size || "0", 10);
       setText("rLog", ls > 1024 ? (ls / 1024).toFixed(1) + " KB" : ls + " B");
       var paused = state.paused === "1";
@@ -1600,6 +2469,7 @@ input:focus, textarea:focus, .ta-lg:focus{
   if(_bkd) _bkd.addEventListener("click", bkDeleteSelected);
 
   /* ---------------- 日志 ---------------- */
+  var LOG_LINES = 300;
   function loadLog(n){
     var box = document.getElementById("logBox");
     box.textContent = "读取中…";
@@ -1612,22 +2482,28 @@ input:focus, textarea:focus, .ta-lg:focus{
       setText("logCfg", "阈值 " + (state.log_keep_lines || "500") + " 行 / " + (state.log_max_kb || "512") + " KB · 自动轮转 " + (state.log_auto === "n" ? "关" : "开"));
     });
   }
-  document.getElementById("btnLog").addEventListener("click", function(){ loadStatus().then(function(){ loadLog(300); }); });
+  [].slice.call(document.getElementById("segLogLines").children).forEach(function(b){
+    b.addEventListener("click", function(){
+      LOG_LINES = parseInt(b.dataset.v, 10) || 300;
+      segSet("segLogLines", b.dataset.v);
+      loadLog(LOG_LINES);
+    });
+  });
+  document.getElementById("btnLog").addEventListener("click", function(){ loadStatus().then(function(){ loadLog(LOG_LINES); }); });
   document.getElementById("btnRotate").addEventListener("click", function(){
     var btn = this; busy(btn, true);
     wsh("rotate").then(function(r){
       var msg = (r.stdout || "").trim();
       toast(r.errno === 0 ? (msg ? msg : "未超过阈值，无需轮转") : "轮转失败：" + (r.stderr || "").trim(), r.errno !== 0);
       busy(btn, false);
-      loadStatus().then(function(){ loadLog(300); });
+      loadStatus().then(function(){ loadLog(LOG_LINES); });
     });
   });
-  document.getElementById("btnLogMore").addEventListener("click", function(){ loadLog(1000); });
   document.getElementById("btnLogClear").addEventListener("click", function(){
     if(!confirm("清空 log.txt？此操作不可撤销。")) return;
     wsh("clearlog").then(function(r){
       toast(r.errno === 0 ? "日志已清空" : "清空失败", r.errno !== 0);
-      loadLog(300); loadStatus();
+      loadLog(LOG_LINES); loadStatus();
     });
   });
 
@@ -1648,6 +2524,8 @@ input:focus, textarea:focus, .ta-lg:focus{
     o.hidden = false;
     o.textContent = text || "(无输出)";
     o.style.color = isErr ? "var(--danger)" : "";
+    /* 输出区挂在概览页；从黑/白名单页触发的清空操作会把结果写到别的页，切回去才看得见 */
+    if(typeof page === "number" && page !== 0) go(0);
   }
   /* 进度条：解析脚本输出的 PROGRESS:<百分比>:<阶段名> 行 */
   /* 延迟显示：800ms 内完成的快速操作不显示进度条，避免闪一下 */
@@ -1747,10 +2625,6 @@ input:focus, textarea:focus, .ta-lg:focus{
   if(btnPreview) btnPreview.addEventListener("click", function(){
     runBackground(this, "preview 200", "preview-status", "预览完成（未删除任何文件）");
   });
-  var btnCheck = document.getElementById("btnCheck");
-  if(btnCheck) btnCheck.addEventListener("click", function(){
-    runBackground(this, "check", "check-status", "自检完成");
-  });
   var btnAuto = document.getElementById("btnAuto");
   if(btnAuto) btnAuto.addEventListener("click", function(){
     if(!confirm("将扫描本机已安装应用，生成 auto_blacklist.txt（不改动你手写的 blacklist.txt）。" + String.fromCharCode(10) + "已装 500+ 应用时约需 2-5 秒，继续？")) return;
@@ -1786,6 +2660,7 @@ input:focus, textarea:focus, .ta-lg:focus{
   /* 拉列表并按维度渲染 */
   /* 维度结果内存缓存：同一维度再点直接复用，不重复起 shell。 */
   var RULES_CACHE = {};
+  var _rulesBusy = false;
 
   function loadRules(by, force){
     RULE_BY = by || RULE_BY;
@@ -1803,14 +2678,20 @@ input:focus, textarea:focus, .ta-lg:focus{
       return;
     }
 
+    if(_rulesBusy) return;
+    _rulesBusy = true;
     box.innerHTML = '<div class="hint">读取中…</div>';
     wsh("rules-list --by=" + RULE_BY + " --json" + (force ? " --refresh" : "")).then(function(r){
+      _rulesBusy = false;
       if(r.errno !== 0){
         box.innerHTML = '<div class="hint bad">读取失败：' + esc((r.stderr || "").trim()) + '</div>';
         return;
       }
       RULES_CACHE[RULE_BY] = r.stdout;
       renderRules(r.stdout, RULE_BY);
+    }).catch(function(){
+      _rulesBusy = false;
+      box.innerHTML = '<div class="hint bad">调用失败</div>';
     });
   }
 
