@@ -36,7 +36,7 @@ BB=/data/adb/ksu/bin/busybox
 Black_List="$path/blacklist.txt"
 White_List="$path/whitelist.txt"
 
-# 文件名安全字符集（字母 数字 点 下划线 横线），用变量拼出来避免转义问题
+# 文件名安全字符集，用变量拼出来避免转义问题
 SAFE_SET=$(printf '\101-\132\141-\172\060-\071._-')
 
 upload_token=$(sed -n 's/^upload_token=//p' "$config" 2>/dev/null | head -1)
@@ -83,10 +83,6 @@ case "$cmd" in
 esac
 
 # 并发锁。
-# 教训：只用 kill -0 判断持锁进程是否活着不够 ——
-# Android 会把进程冻结（wchan=do_freezer_trap），进程还在、kill -0 成功，
-# 但永远不干活也不释放锁，后续全部被挡。实测堆了 5 个进程互锁。
-# 现在三重判据：PID 存活 + 未冻结 + 未超过 300 秒。
 LOCKD="$MODDIR/data/.upload.lock"
 LOCK_MAX=300
 _locked=0
@@ -126,11 +122,6 @@ date +%s >"$LOCKD/ts"
 trap 'rm -rf "$LOCKD" 2>/dev/null; rm -rf "$TMPD" 2>/dev/null' EXIT INT TERM HUP
 
 # 全局看门狗：整个上传最多 300 秒，超时自杀。
-# 没有这个上限时，某个 curl 卡在 pipe_read 会让脚本永久挂住，
-# 锁也不释放，后续操作全被挡住（实测发生过）。
-# 2026-11-30 修：子 shell 必须把 fd 全部改到 /dev/null。
-# 否则 `sleep 300` 会一直攥着调用方的 stdout 管道，
-# 脚本早跑完了调用方还在等 EOF —— 前端看到的就是「点上传卡死」。
 (
   exec >/dev/null 2>&1 </dev/null
   sleep 300
@@ -171,12 +162,6 @@ if [ "$cmd" = "scan" ]; then
   echo "=== 本机已装应用（含可导出规则）==="
   printf '%-40s %5s %5s\n' "包名" "黑" "白"
   printf '%s\n' "--------------------------------------------------"
-  # 原来对 502 个包各读两遍名单（1004 次文件打开）+ 每包 2 次 grep，
-  # 实测 13 秒。改成：名单各扫一遍统计出「包名 -> 条数」，
-  # 再和已装列表做一次 join，全程两次文件读取。
-  # 路径形如 /data/data/<pkg>/...，按 / 切分后：
-  #   $1="" $2="data" $3="data" $4=<pkg>
-  # 通配规则（$4 为 *）无法归属具体 APP，排除。
   awk -F'/' '
     /^#/ || NF < 5 { next }
     $2 == "data" && $3 == "data" && $4 != "*" { print $4 }
@@ -261,8 +246,6 @@ elif [ "$by" = "app" ]; then
   else
     echo "扫描本机已装应用，按 APP 分组…"
     # 和 scan 同一套 awk 统计。
-    # 原实现 502 个包 × 2 次 extract_pkg（每次读整个名单），实测 13 秒起，
-    # 而这段又在管道里跑，前端等不到就表现为「卡死」。
     awk -F'/' '
       /^#/ || NF < 5 { next }
       $2 == "data" && $3 == "data" && $4 != "*" { print $4 }
@@ -345,7 +328,7 @@ if [ -z "$upload_token" ]; then
   exit 6
 fi
 
-# 后端选择：gist（默认）或 repo
+# 后端选择：gist或 repo
 upload_backend=$(sed -n 's/^upload_backend=//p' "$config" 2>/dev/null | head -1)
 case "$upload_backend" in
   repo|gist) ;;
@@ -425,7 +408,7 @@ fi
 echo "HEAD: $(printf '%s' "$base_sha" | cut -c1-7)"
 
 commit_info=$(api GET "/repos/$repo_slug/git/commits/$base_sha" "")
-# tree 的 sha 在下一行（JSON 带缩进），必须 -A1 跨行取
+# tree 的 sha 在下一行，必须 -A1 跨行取
 base_tree=$(printf '%s' "$commit_info" | grep -A1 '"tree"' | grep -o '[0-9a-f]\{40\}' | head -1)
 if [ -z "$base_tree" ]; then
   echo "取 base tree 失败" >&2
