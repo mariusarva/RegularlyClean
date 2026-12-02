@@ -691,12 +691,32 @@
         return;
       }
       var cb = "__rcb" + Date.now() + Math.floor(Math.random()*1e6);
+      var done = false;
+      // 超时保护：KSU 的 exec 在部分情况下回调不触发（命令已执行完，
+      // 前端 Promise 永远 pending，界面就停在"读取…"不动）。
+      // 这里 25 秒兜底，至少把"没返回"这件事显示出来，而不是干等。
+      var timer = setTimeout(function(){
+        if(done) return;
+        done = true;
+        try{ delete window[cb]; }catch(e){}
+        resolve({errno:-1, stdout:"",
+                 stderr:"执行超时（25 秒无返回）\n命令: " + cmd});
+      }, 25000);
       window[cb] = function(errno, stdout, stderr){
+        if(done) return;
+        done = true;
+        clearTimeout(timer);
         try{ delete window[cb]; }catch(e){}
         resolve({errno:errno, stdout:stdout||"", stderr:stderr||""});
       };
       try{ ksu.exec(cmd, "{}", cb); }
-      catch(e){ try{ delete window[cb]; }catch(_){ } resolve({errno:-1, stdout:"", stderr:String(e)}); }
+      catch(e){
+        if(!done){
+          done = true; clearTimeout(timer);
+          try{ delete window[cb]; }catch(_){ }
+          resolve({errno:-1, stdout:"", stderr:String(e)});
+        }
+      }
     });
   }
   function wsh(args){ return ex("sh " + W + " " + args); }
@@ -1420,7 +1440,12 @@
   function doShowTarget(t){
     ruleOut("读取 " + t + " …");
     wsh("rules-show " + t).then(function(r){
-      ruleOut((r.stdout || "") + (r.stderr ? "\n" + r.stderr : ""), r.errno !== 0);
+      var out = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
+      // 空输出也要给个明确提示，否则界面看起来像"点了没反应"
+      if(!out) out = "（命令返回空输出，errno=" + r.errno + "）";
+      ruleOut(out, r.errno !== 0);
+    }).catch(function(e){
+      ruleOut("调用失败：" + (e && e.message ? e.message : e), true);
     });
   }
 
