@@ -15,7 +15,7 @@ STAGE="$MODDIR/webroot/.stage"
 BK="$DATA/backup"
 export PATH=/data/adb/ksu/bin:/system/bin:$PATH
 
-# 引入公共函数（prune_backups 等）。
+# 引入公共函数。
 # utils.sh 会设置 path/logd 等变量，这里保留本脚本自己的 DATA 定义。
 . "$MODDIR/utils.sh" 2>/dev/null
 
@@ -71,14 +71,7 @@ cval() {
 
 case "$1" in
 
-# 在线拉取黑名单 / 白名单（2026-11-30 新增）
-# 用法：webui.sh rules-update <black|white|all>
-# 实际逻辑在 rules_fetch.sh：先下载校验，通过才备份并写入，失败不动本地
-# 规则集相关动作（2026-11-30 统一到 rules_fetch / rules_upload）
-#   rules-list [--by=set|app|author]          列出规则集（按规则集/APP/上传人）
-#   rules-show <目标> [--type=...]            预览
-#   rules-import <目标...> --mode=... --type=...  导入
-#   rules-upload <scan|push> [参数...]        上传
+# 在线拉取黑名单 / 白名单
 rules-list)
   shift 2>/dev/null
   sh "$MODDIR/rules_fetch.sh" list "$@" 2>&1
@@ -86,8 +79,6 @@ rules-list)
 rules-show)
   shift 2>/dev/null
   # 日志走独立重定向，不经过 stdout 管道。
-  # 原来用 `| tee -a`，tee 会占住 stdout 管道，
-  # KSU 的 exec 有可能等不到干净的 EOF，前端回调不触发 → 点了没反应。
   echo "=== $(date '+%F %T') rules-show [$*]" >>/data/local/tmp/rc_webui.log
   sh "$MODDIR/rules_fetch.sh" show "$@"
   _rc=$?
@@ -99,9 +90,6 @@ rules-import)
   ;;
 rules-upload)
   shift 2>/dev/null
-  # 上传开关。2026-11-30：上传链路两个真因已修（看门狗管道占用、
-  # wsh 双重包装），但按主人要求默认关闭，WebUI 只保留拉取。
-  # config.ini 里 upload_enabled=y 才放行。
   _ue=$(sed -n 's/^upload_enabled=//p' "$DATA/config.ini" 2>/dev/null | head -1)
   case "$_ue" in
     y|Y) unset _ue; sh "$MODDIR/rules_upload.sh" "$@" 2>&1 ;;
@@ -118,10 +106,6 @@ rules-sources)
   ;;
 
 status)
-  # 性能优化（2026-11-30）：原来每个键都要起一次 sed 读 config.ini，
-  # 加上 module.prop、pause、log 等，单次 status 要起 30 个左右进程，
-  # 实测 49ms 且每次翻回首页都触发。
-  # 改为：config.ini / module.prop / pause 各读一次进内存，后续纯 shell 处理。
   d=$(date +%Y%m%d)
 
   # 一次性读 config.ini
@@ -209,9 +193,6 @@ status)
   kv bigfile_mb "$CFG_BIGMB"
   kv clear_mod  "$CFG_CLRMOD"
   kv clear_only_once "$CFG_ONCE"
-  # 上传入口开关。2026-11-30：上传链路已修（管道占用 + wsh 双重包装），
-  # 但为稳妥默认关闭，WebUI 只保留拉取。要恢复上传把 config.ini 的
-  # upload_enabled 改成 y。
   _ue=$(sed -n 's/^upload_enabled=//p' "$DATA/config.ini" 2>/dev/null | head -1)
   case "$_ue" in y|Y) kv upload_enabled 1 ;; *) kv upload_enabled 0 ;; esac
   unset _ue
@@ -237,9 +218,6 @@ setconf)
   cval "$key" "$val" || { echo "bad value" >&2; exit 3; }
   f="$DATA/config.ini"
   [ -f "$f" ] || { echo "no config" >&2; exit 4; }
-  # 2026-11-30 修：原来用 sed "s|^$key=.*|$key=$val|"，
-  # 值里含 | 时（如 what_time 填 "1|5"）会报 bad option in substitution。
-  # 改为重写整个文件：逐行读，命中键就替换，其余原样输出。
   if $BB grep -q "^$key=" "$f" 2>/dev/null; then
     tmpf="$DATA/.config.set.$$"
     while IFS= read -r line; do
@@ -301,8 +279,7 @@ run)
   echo ok
   ;;
 
-# 清理预览（2026-11-30 新增）：不删任何东西，只列出会动哪些路径
-# 性能（2026-11-30 修）：改为后台执行并立即返回，前端轮询进度。
+# 清理预览：不删任何东西，只列出会动哪些路径
 preview)
   LIMIT="${2:-200}"
   isnum "$LIMIT" || LIMIT=200
@@ -314,7 +291,7 @@ preview)
   echo ok
   ;;
 
-# 查询预览任务状态（2026-11-30 新增）
+# 查询预览任务状态
 preview-status)
   if [ -f /data/local/tmp/.rc_preview.out ]; then
     done_n=$($BB grep -c '^EXIT:' /data/local/tmp/.rc_preview.out 2>/dev/null | tr -dc 0-9)
@@ -330,8 +307,7 @@ preview-status)
   fi
   ;;
 
-# 规则自检（2026-11-30 新增）：黑名单语法、白名单失效条目、危险路径
-# 性能（2026-11-30 修）：改为后台执行并立即返回，前端轮询进度。
+# 规则自检：黑名单语法、白名单失效条目、危险路径
 check)
   rm -f /data/local/tmp/.rc_progress /data/local/tmp/.rc_check.out 2>/dev/null
   : >/data/local/tmp/.rc_check.out
@@ -340,7 +316,7 @@ check)
   echo ok
   ;;
 
-# 查询自检任务状态（2026-11-30 新增）
+# 查询自检任务状态
 check-status)
   if [ -f /data/local/tmp/.rc_check.out ]; then
     done_n=$($BB grep -c '^EXIT:' /data/local/tmp/.rc_check.out 2>/dev/null | tr -dc 0-9)
@@ -356,7 +332,7 @@ check-status)
   fi
   ;;
 
-# 本次/上次运行结果（2026-11-30 新增）
+# 本次/上次运行结果
 lastrun)
   if [ -f "$MODDIR/data/last_run" ]; then
     cat "$MODDIR/data/last_run"
@@ -364,15 +340,7 @@ lastrun)
     echo "none"
   fi
   ;;
-# 自动匹配规则（2026-11-30 新增）：按本机已装 APP 生成 auto_blacklist.txt
-# 性能（2026-11-30 修）：改为后台执行并立即返回。
-# 原来同步跑，ksu.exec 期间 WebUI 拿不到控制权，
-# 进度轮询被排在长任务后面，表现为「点一下卡住、进度条不动」。
-#
-# 关键：必须用 nsenter -t 1 -m 进入主挂载命名空间。
-# WebUI 的 shell 处在 KSU 的独立 mount namespace 里，只能看到 3 个
-# /data/data 子目录（应用私有目录被隔离），直接跑 find 只扫到 1099 条路径、
-# 生成 0 条规则。nsenter 进主命名空间后才能看到全部 502 个应用。
+# 自动匹配规则：按本机已装 APP 生成 auto_blacklist.txt
 autogen)
   rm -f /data/local/tmp/.rc_progress /data/local/tmp/.rc_autogen.out 2>/dev/null
   : >/data/local/tmp/.rc_autogen.out
@@ -381,7 +349,7 @@ autogen)
   echo ok
   ;;
 
-# 查询自动匹配任务状态（2026-11-30 新增，配合后台执行）
+# 查询自动匹配任务状态
 autogen-status)
   if [ -f /data/local/tmp/.rc_autogen.out ]; then
     done_n=$($BB grep -c '^EXIT:' /data/local/tmp/.rc_autogen.out 2>/dev/null | tr -dc 0-9)
@@ -411,7 +379,6 @@ resume)
 rotate)
   sh "$MODDIR/logrotate.sh" --force 2>&1
   ;;
-
 
 # ---------- 配置备份 / 恢复 ----------
 
@@ -444,7 +411,7 @@ restore)
   for x in blacklist.txt whitelist.txt config.ini; do
     [ -s "$STAGE/restore/$x" ] || { echo "备份内缺少或为空的 $x" >&2; exit 14; }
   done
-  # 恢复前先留一份当前配置（auto_blacklist.txt 存在时一并留存，保证回滚完整）
+  # 恢复前先留一份当前配置
   _pr="blacklist.txt whitelist.txt config.ini"
   [ -f "$DATA/auto_blacklist.txt" ] && _pr="$_pr auto_blacklist.txt"
   $BB tar -czf "$BK/pre-restore-$(date +%Y%m%d-%H%M%S).tar.gz" -C "$DATA" $_pr 2>/dev/null
@@ -454,8 +421,6 @@ restore)
     cp -f "$STAGE/restore/$x" "$DATA/.$x.new" && chmod 0666 "$DATA/.$x.new" \
       && mv -f "$DATA/.$x.new" "$DATA/$x" || { echo "写入 $x 失败" >&2; exit 15; }
   done
-  # auto_blacklist.txt 是可选文件：auto / all 模式的备份里有，black / white 模式没有。
-  # 有就一起还原，否则清空自动规则后用备份恢复，规则回不来（包里明明存着一份）。
   if [ -s "$STAGE/restore/auto_blacklist.txt" ]; then
     cp -f "$STAGE/restore/auto_blacklist.txt" "$DATA/.auto_blacklist.txt.new" \
       && chmod 0666 "$DATA/.auto_blacklist.txt.new" \
@@ -504,14 +469,7 @@ clearlog)
   echo ok
   ;;
 
-# 规则清空（2026-11-30 新增）
-# 清空手写黑名单 / 自动规则 / 白名单，先自动备份到 backup/ 目录，可恢复。
-# 用法：webui.sh clear-rules <black|white|auto|all>
-#
-# 安全约束（2026-11-30 事故后补）：
-#   清空白名单会让模块数据区 /data/media/0/Android/RegularlyClean 失去保护，
-#   下一次清理会把整个数据区（含备份）删掉。
-#   因此清空白名单时自动补一条数据区自保规则，并补上模块路径保护。
+# 规则清空
 clear-rules)
   what="${2:-}"
   case "$what" in
@@ -524,7 +482,6 @@ clear-rules)
   bkf="$BK/pre-clear-$ts.tar.gz"
 
   # 先备份现有文件，清空后可从这里恢复
-  # 必须带上 config.ini，否则 restore 会因「备份内缺少 config.ini」拒绝恢复
   files=""
   case "$what" in
     black) files="blacklist.txt whitelist.txt config.ini" ;;
