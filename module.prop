@@ -1,7 +1,7 @@
 id=RegularlyClean
 name=定时清理
-version=1.3
-versionCode=1300
+version=1.4
+versionCode=1400
 author=Mari0us
 description=Scheduled cache cleanup for Android. crond, per-app rules, whitelist, WebUI.
 updateJson=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/update.json
