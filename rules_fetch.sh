@@ -108,13 +108,13 @@ fetch_url() {
   # 其余立刻放弃，避免列表/预览被单个不存在的文件拖死。
   if [ -x /system/bin/curl ]; then
     code=$(/system/bin/curl -sS -L -o "$out" -w '%{http_code}' \
-      --connect-timeout 8 --max-time 25 "$url" 2>/dev/null)
+      --connect-timeout 3 --max-time 8 "$url" 2>/dev/null)
     if [ "$code" = "200" ] && [ -s "$out" ]; then
       return 0
     fi
     rm -f "$out"
   fi
-  $BB wget -q -T 20 -O "$out" "$url" 2>/dev/null && [ -s "$out" ] && return 0
+  $BB wget -q -T 8 -O "$out" "$url" 2>/dev/null && [ -s "$out" ] && return 0
   rm -f "$out" 2>/dev/null
   return 1
 }
