@@ -4,7 +4,7 @@
 # 一键切换 暂停 / 恢复，不需要进 WebUI
 # ============================================================
 
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 [ -d "$MODDIR" ] || MODDIR=/data/adb/modules/RegularlyClean
 DATA=/data/media/0/Android/RegularlyClean
 FLAG="$MODDIR/data/pause"

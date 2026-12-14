@@ -24,7 +24,7 @@
 #   autogen.sh --dry    只打印不写文件
 # ============================================================
 
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 [ -d "$MODDIR/data" ] || MODDIR=/data/adb/modules/RegularlyClean
 . "$MODDIR/utils.sh"
 
@@ -270,7 +270,7 @@ fi
   cat "$TMP.f"
 } >"$OUT" 2>/dev/null
 
-chmod 0666 "$OUT" 2>/dev/null
+chmod 0644 "$OUT" 2>/dev/null
 cleanup_tmp
 prog 100 "完成"
 echo "已生成 $n_rule 条规则 → $OUT"

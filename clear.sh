@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # 全局变量
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 
 # BusyBox 路径
 BB=/data/adb/ksu/bin/busybox

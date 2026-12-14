@@ -20,11 +20,11 @@ unset _c _mp
 crond() { $CROND_BIN "$@"; }
 
 logd() {
-  echo "[$(date '+%g/%m/%d %H:%M')] | $1" >>$logFile
+  echo "[$(date '+%Y/%m/%d %H:%M')] | $1" >>$logFile
 }
 
 logClear() {
-  echo "[$(date '+%g/%m/%d %H:%M')] | $1" >$logFile
+  echo "[$(date '+%Y/%m/%d %H:%M')] | $1" >$logFile
 }
 
 logNewDay() {
@@ -74,6 +74,24 @@ killAll() {
   for p in $(list_daemon_pids); do
     kill -9 "$p" 2>/dev/null
   done
+}
+
+# 权限收紧：模块自身与数据目录不再 0777。
+# 原实现 chmod -R 0777 会让任意应用改写黑名单/白名单，等于把清理范围交给别人决定。
+# 目录 0755、普通文件 0644、可执行体 0755 即可满足 root 下的全部读写需求。
+fix_perms() {
+  [ -d "$MODDIR" ] && {
+    find "$MODDIR" -type d -exec chmod 0755 {} + 2>/dev/null
+    find "$MODDIR" -type f -exec chmod 0644 {} + 2>/dev/null
+    chmod 0755 "$MODDIR"/*.sh 2>/dev/null
+    chmod 0755 "$MODDIR/webroot"/*.sh 2>/dev/null
+    [ -f "$MODDIR/RegularlyClean" ] && chmod 0755 "$MODDIR/RegularlyClean" 2>/dev/null
+  }
+  [ -d "$path" ] && {
+    find "$path" -type d -exec chmod 0755 {} + 2>/dev/null
+    find "$path" -type f -exec chmod 0644 {} + 2>/dev/null
+  }
+  return 0
 }
 
 # 把进程迁出可被冻结的 cgroup

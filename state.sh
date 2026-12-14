@@ -1,12 +1,12 @@
 # 全局变量
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 
 . "$MODDIR/utils.sh"
 
 # 重写
 
 mkdir -p "$crondPath" "$MODDIR/data/whitelist" "$MODDIR/data/date" 2>/dev/null
-chmod -R 0777 "$MODDIR/data" 2>/dev/null
+fix_perms 2>/dev/null
 
 CROND_BIN=""
 for c in /data/adb/ksu/bin/busybox /data/adb/ap/bin/busybox; do

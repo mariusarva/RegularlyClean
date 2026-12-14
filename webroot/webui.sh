@@ -240,7 +240,7 @@ setconf)
       "$key"=*) printf '%s=%s\n' "$key" "$val" ;;
       *)        printf '%s\n' "$line" ;;
       esac
-    done <"$f" >"$tmpf" 2>/dev/null && chmod 0666 "$tmpf" && mv -f "$tmpf" "$f" \
+    done <"$f" >"$tmpf" 2>/dev/null && chmod 0644 "$tmpf" && mv -f "$tmpf" "$f" \
       || { rm -f "$tmpf"; echo "write fail" >&2; exit 8; }
   else
     printf '%s=%s\n' "$key" "$val" >> "$f"
@@ -267,11 +267,11 @@ stage-commit)
   [ -s "$STAGE/cur" ] || { echo "内容为空，已拒绝写入" >&2; exit 7; }
   case "$name" in
     black)
-      cp -f "$STAGE/cur" "$DATA/.blacklist.new" && chmod 0666 "$DATA/.blacklist.new" \
+      cp -f "$STAGE/cur" "$DATA/.blacklist.new" && chmod 0644 "$DATA/.blacklist.new" \
         && mv -f "$DATA/.blacklist.new" "$DATA/blacklist.txt" || { echo "write fail" >&2; exit 8; }
       ;;
     white)
-      cp -f "$STAGE/cur" "$DATA/.whitelist.new" && chmod 0666 "$DATA/.whitelist.new" \
+      cp -f "$STAGE/cur" "$DATA/.whitelist.new" && chmod 0644 "$DATA/.whitelist.new" \
         && mv -f "$DATA/.whitelist.new" "$DATA/whitelist.txt" || { echo "write fail" >&2; exit 8; }
       ;;
     clearlist)
@@ -281,7 +281,7 @@ stage-commit)
         inb==1 { if ($0 ~ /^"/) inb=0; next }
         { print }
       ' "$DATA/config.ini" > "$DATA/.config.new" || { echo "awk fail" >&2; exit 8; }
-      chmod 0666 "$DATA/.config.new" && mv -f "$DATA/.config.new" "$DATA/config.ini" || { echo "write fail" >&2; exit 8; }
+      chmod 0644 "$DATA/.config.new" && mv -f "$DATA/.config.new" "$DATA/config.ini" || { echo "write fail" >&2; exit 8; }
       ;;
     *) echo "bad target" >&2; exit 2 ;;
   esac
@@ -408,12 +408,12 @@ restore)
   unset _pr
   prune_backups 5 "$BK"
   for x in blacklist.txt whitelist.txt config.ini; do
-    cp -f "$STAGE/restore/$x" "$DATA/.$x.new" && chmod 0666 "$DATA/.$x.new" \
+    cp -f "$STAGE/restore/$x" "$DATA/.$x.new" && chmod 0644 "$DATA/.$x.new" \
       && mv -f "$DATA/.$x.new" "$DATA/$x" || { echo "写入 $x 失败" >&2; exit 15; }
   done
   if [ -s "$STAGE/restore/auto_blacklist.txt" ]; then
     cp -f "$STAGE/restore/auto_blacklist.txt" "$DATA/.auto_blacklist.txt.new" \
-      && chmod 0666 "$DATA/.auto_blacklist.txt.new" \
+      && chmod 0644 "$DATA/.auto_blacklist.txt.new" \
       && mv -f "$DATA/.auto_blacklist.txt.new" "$DATA/auto_blacklist.txt" \
       && echo "已同时还原 auto_blacklist.txt"
   fi
@@ -529,13 +529,14 @@ clear-rules)
       ;;
   esac
 
-  chmod 0666 "$DATA/blacklist.txt" "$DATA/whitelist.txt" 2>/dev/null
+  chmod 0644 "$DATA/blacklist.txt" "$DATA/whitelist.txt" 2>/dev/null
 
   # 白名单计数文件同步清空，避免旧计数残留
   if [ "$what" = "white" ] || [ "$what" = "all" ]; then
     rm -rf "$MODDIR/data/whitelist" 2>/dev/null
     mkdir -p "$MODDIR/data/whitelist" 2>/dev/null
-    chmod -R 0777 "$MODDIR/data/whitelist" 2>/dev/null
+    find "$MODDIR/data/whitelist" -type d -exec chmod 0755 {} + 2>/dev/null
+    find "$MODDIR/data/whitelist" -type f -exec chmod 0644 {} + 2>/dev/null
   fi
 
   if [ "$n_cleared" = "1" ]; then

@@ -29,7 +29,7 @@
 #   rules_fetch.sh pull author:mariusarva --mode=replace
 # ============================================================
 
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 [ -d "$MODDIR/data" ] || MODDIR=/data/adb/modules/RegularlyClean
 . "$MODDIR/utils.sh"
 
@@ -689,7 +689,7 @@ apply_one() {
     return 1
   fi
 
-  chmod 0666 "$work" 2>/dev/null
+  chmod 0644 "$work" 2>/dev/null
   # mv 在同一文件系统内是原子操作，要么全换、要么不动
   mv -f "$work" "$target" || { echo "$label: 写入失败"; rm -f "$work"; return 1; }
 

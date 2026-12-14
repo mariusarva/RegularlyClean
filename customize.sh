@@ -28,7 +28,9 @@ fi
 # 2026-11-30 修复：之前打包排除了 data/，装完目录不存在，
 # clear.sh 的锁目录 mkdir 因父目录缺失恒失败，导致清理永远跳过。
 mkdir -p "$MODPATH/data/regularly.d" "$MODPATH/data/whitelist" "$MODPATH/data/date" 2>/dev/null
-chmod -R 0777 "$MODPATH/data" 2>/dev/null
+# 权限收紧：安装时不再 0777，避免任意应用改写清理范围
+find "$MODPATH/data" -type d -exec chmod 0755 {} + 2>/dev/null
+find "$MODPATH/data" -type f -exec chmod 0644 {} + 2>/dev/null
 
 # 首次安装生成默认配置（2026-11-30 分发修复）
 # 原版只在数据区不存在时建空目录，不生成任何配置文件，后果：
@@ -261,9 +263,10 @@ done
 [ -f "$MODPATH/webroot/webui.sh" ] && set_perm "$MODPATH/webroot/webui.sh" 0 0 0755
 [ -f "$MODPATH/scheduled_tasks/create_crond.sh" ] && set_perm "$MODPATH/scheduled_tasks/create_crond.sh" 0 0 0755
 
-# 数据区可读写（WebUI 需要）
+# 数据区：root（WebUI 以 root 运行）可读写，其余仅只读
 if [ -d "$DATA" ]; then
-  chmod -R 0777 "$DATA" 2>/dev/null
+  find "$DATA" -type d -exec chmod 0755 {} + 2>/dev/null
+  find "$DATA" -type f -exec chmod 0644 {} + 2>/dev/null
 fi
 
 ui_print "- 安装完成，重启后生效"

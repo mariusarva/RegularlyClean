@@ -6,7 +6,7 @@
 #   preview.sh [条数]      预览（默认 200）
 # ============================================================
 
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 [ -d "$MODDIR/data" ] || MODDIR=/data/adb/modules/RegularlyClean
 . "$MODDIR/utils.sh"
 

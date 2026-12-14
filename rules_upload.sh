@@ -26,7 +26,7 @@
 # 无 token 时走匿名 Gist（有速率限制，文件名用户名退化为 anonymous）。
 # ============================================================
 
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 [ -d "$MODDIR/data" ] || MODDIR=/data/adb/modules/RegularlyClean
 . "$MODDIR/utils.sh"
 

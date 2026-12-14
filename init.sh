@@ -1,10 +1,10 @@
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 
 . "$MODDIR"/utils.sh
 
 # 修复：模块安装/升级后 data/ 可能整体不存在
 mkdir -p "$MODDIR/data/regularly.d" "$MODDIR/data/whitelist" "$MODDIR/data/date" 2>/dev/null
-chmod -R 0777 "$MODDIR/data" 2>/dev/null
+fix_perms
 
 logd "初始化完成！"
 
@@ -23,11 +23,19 @@ fi
 if [ ! -f "$crondFile" ]; then
   # 按 config.ini 推导规则，不要写死默认值。
   . "$config" 2>/dev/null
-  _m="*/${minute:-10}"
+  case "${minute:-10}" in
+  0 | 60) _m="0" ;;
+  '' | *[!0-9]*) _m="*/10" ;;
+  *) _m="*/${minute}" ;;
+  esac
   _t="${what_time:-7-23}"
   _d="*"
   [ -n "$what_day" ] && _d="*/$what_day"
   echo "$_m $_t $_d * * $MODDIR/clear.sh" >"$crondFile"
+  # rules_online=y 在原实现里没有任何调用入口，这里把每周在线规则刷新一并写进 crontab
+  case "${rules_online:-n}" in
+  y | Y) echo "30 3 * * 1 $MODDIR/rules_fetch.sh pull author:mariusarva --mode=merge >/dev/null 2>&1" >>"$crondFile" ;;
+  esac
   echo -n "$_m $_t $_d * *" >"$MODDIR/data/crond_data"
   unset _m _t _d
 fi
@@ -44,7 +52,7 @@ sleep 1
 if [ -n "$(list_crond_pids)" ]; then
   device
   logd "开始运行了！"
-  logd "crond 规则: $(cat "$crondFile" 2>/dev/null)"
+  logd "crond 规则: $(tr '\n' ';' 2>/dev/null <"$crondFile")"
   logd "------------------------------------------------------------"
 else
   device

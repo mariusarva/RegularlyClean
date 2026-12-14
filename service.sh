@@ -1,4 +1,4 @@
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" && pwd)
 
 wait_login() {
   while [ "$(getprop sys.boot_completed)" != "1" ]; do
@@ -12,11 +12,10 @@ wait_login() {
 wait_login
 
 . "$MODDIR"/utils.sh
-chmod -R 0777 "$MODDIR"
-chmod -R 0777 "$path"
+# 权限收紧：原 chmod -R 0777 让任意应用可改写黑名单，改为 fix_perms（目录755/文件644/可执行755）
 # 修复：确保 data/ 及其子目录存在
 mkdir -p "$MODDIR/data/regularly.d" "$MODDIR/data/whitelist" "$MODDIR/data/date" 2>/dev/null
-chmod -R 0777 "$MODDIR/data" 2>/dev/null
+fix_perms
 echo -n "$MODDIR" >"$path"/module_path
 logClear "开机启动成功！"
 killAll
