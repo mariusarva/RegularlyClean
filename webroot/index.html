@@ -817,6 +817,21 @@ input:focus, textarea:focus, .ta-lg:focus{
   padding:11px 8px !important;
   font-size:13px !important;
 }
+/* 概览页三列按钮：在线更新的 检查 / 下载 / 测速 排成一行 */
+#p0 .grid3btn{
+  display:grid !important;
+  grid-template-columns:repeat(3, 1fr);
+  gap:6px !important;
+  margin-top:10px !important;
+}
+#p0 .grid3btn .btn{
+  width:100%;
+  padding:10px 4px !important;
+  font-size:12.5px !important;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
 
 
 /* ===== 计划页压缩 ===== */
@@ -1631,14 +1646,14 @@ header .hright{
       </div>
     </div>
 
-    <div class="card" id="upCard">
+    <div class="card" id="onlineUpCard">
       <h3><span class="bar"></span>在线更新</h3>
       <div class="grid2">
         <div class="row"><span class="k">当前版本</span><span class="v" id="rVer">—</span></div>
         <div class="row"><span class="k">远端版本</span><span class="v" id="rNewVer">—</span></div>
         <div class="row full"><span class="k">更新状态</span><span class="v" id="rUpState">未检查</span></div>
       </div>
-      <div class="btns grid2btn" style="margin-top:10px">
+      <div class="btns grid3btn" style="margin-top:10px">
         <button class="btn primary" id="btnUpCheck">检查更新</button>
         <button class="btn ghost" id="btnUpDl">下载更新</button>
         <button class="btn ghost" id="btnUpMirror">镜像测速</button>
@@ -1818,7 +1833,7 @@ header .hright{
       <p class="hint" id="modeHint">尚未选择导入方式 —— 点上面两个按钮之一后再导入</p>
     </div>
 
-    <div class="card" id="upCard" hidden>
+    <div class="card" id="uploadCard" hidden>
       <h3><span class="bar"></span>上传我的规则</h3>
       <p class="hint" style="margin-top:0">
         把当前黑名单 / 白名单导出到 GitHub Gist，便于分享给别人。<br>
@@ -2189,7 +2204,9 @@ header .hright{
      开关在 config.ini：upload_enabled=y 才显示上传卡片。 */
   function applyUploadVisibility(s){
     var on = (s && s.upload_enabled === "1");
-    var card = document.getElementById("upCard");
+    /* 只认「上传我的规则」那张卡。曾用 id=upCard 与在线更新卡片重名，
+       getElementById 取到靠前的那张，上传开关就把更新卡片一起藏了。 */
+    var card = document.getElementById("uploadCard");
     if(card) card.hidden = !on;
   }
 
