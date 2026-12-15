@@ -1631,6 +1631,26 @@ header .hright{
       </div>
     </div>
 
+    <div class="card" id="upCard">
+      <h3><span class="bar"></span>在线更新</h3>
+      <div class="grid2">
+        <div class="row"><span class="k">当前版本</span><span class="v" id="rVer">—</span></div>
+        <div class="row"><span class="k">远端版本</span><span class="v" id="rNewVer">—</span></div>
+        <div class="row full"><span class="k">更新状态</span><span class="v" id="rUpState">未检查</span></div>
+      </div>
+      <div class="btns grid2btn" style="margin-top:10px">
+        <button class="btn primary" id="btnUpCheck">检查更新</button>
+        <button class="btn ghost" id="btnUpDl">下载更新</button>
+        <button class="btn ghost" id="btnUpMirror">镜像测速</button>
+      </div>
+      <pre class="out" id="upOut" hidden></pre>
+      <p class="hint">更新走模块内置通道：官方 raw 与 Release 直连优先，失败自动切 GitHub 反代镜像
+        （ghfast.top / gh-proxy / ghproxy 等），逐个试到通为止。<br>
+        下载包会校验完整性、包内 module.prop 与必需脚本，校验不过自动换下一个源。<br>
+        下载目录：<code>/data/media/0/Android/RegularlyClean/download/</code>，
+        装好后在管理器里刷入即可。</p>
+    </div>
+
     <div class="card">
       <h3><span class="bar"></span>模块播报</h3>
       <div class="desc" id="desc">—</div>
@@ -2134,6 +2154,7 @@ header .hright{
       setText("sDir", state.today_dir || "0");
       setText("desc", state.desc || "—");
       setText("ver", state.version || "");
+      setText("rVer", state.version ? ("v" + state.version) : "—");
       setText("subdesc", state.desc || "模块运行中");
       setText("rCrond", state.crond_pid ? state.crond_pid.trim() : "未运行");
       setText("rDaemon", state.daemon_pid ? state.daemon_pid.trim() : "未运行");
@@ -2620,6 +2641,102 @@ header .hright{
       }, 300);
     });
   }
+
+  /* ---------------- 在线更新（镜像加速） ---------------- */
+  var upOutEl = document.getElementById("upOut");
+  function upOut(txt, bad){
+    if(!upOutEl) return;
+    upOutEl.hidden = false;
+    upOutEl.textContent = txt;
+    upOutEl.classList.toggle("bad", !!bad);
+  }
+  function upBusy(b, on){
+    if(!b) return;
+    b.disabled = !!on;
+    b.dataset.orig = b.dataset.orig || b.textContent;
+    b.textContent = on ? "处理中…" : b.dataset.orig;
+  }
+  function upKV(txt){
+    var o = {};
+    String(txt || "").split(/\r?\n/).forEach(function(l){
+      var i = l.indexOf("=");
+      if(i > 0) o[l.slice(0, i)] = l.slice(i + 1);
+    });
+    return o;
+  }
+  /* 独立执行：内联命令无法触发后台任务，用 nohup 落文件再轮询 */
+  var UP_TASK = "/data/local/tmp/.rc_update.out";
+  function upRun(action, label, cb){
+    var cmd = "sh " + MOD + "/update.sh " + action;
+    ex("rm -f " + UP_TASK + "; ( setsid " + cmd + " >" + UP_TASK + " 2>&1; echo \"EXIT:$?\" >>" + UP_TASK + " ) </dev/null >/dev/null 2>&1 & echo started");
+    var t0 = Date.now();
+    var timer = setInterval(function(){
+      ex("cat " + UP_TASK + " 2>/dev/null").then(function(r){
+        var t = r.stdout || "";
+        if(t.indexOf("EXIT:") >= 0){
+          clearInterval(timer);
+          upOut(t, t.indexOf("STATUS=fail") >= 0);
+          cb && cb(t);
+          return;
+        }
+        if(Date.now() - t0 > 300000){
+          clearInterval(timer);
+          upOut("超时（5 分钟无结果）\n" + t, true);
+          cb && cb(t);
+        }else if(t){
+          upOut(label + "…\n" + t);
+        }
+      });
+    }, 1500);
+  }
+
+  var btnUpCheck = document.getElementById("btnUpCheck");
+  if(btnUpCheck) btnUpCheck.addEventListener("click", function(){
+    var b = this; upBusy(b, true);
+    upRun("check", "检查中", function(t){
+      upBusy(b, false);
+      var kv = upKV(t);
+      var st = document.getElementById("rUpState");
+      var nv = document.getElementById("rNewVer");
+      if(kv.STATUS === "ok"){
+        if(nv) nv.textContent = kv.REMOTE_VERSION || "—";
+        if(st){
+          st.textContent = kv.HAS_UPDATE === "1" ? "有新版本 " + kv.REMOTE_VERSION : "已是最新";
+          st.style.color = kv.HAS_UPDATE === "1" ? "#22c55e" : "";
+        }
+        toast(kv.HAS_UPDATE === "1" ? ("发现新版本 " + kv.REMOTE_VERSION) : "已是最新");
+      }else{
+        if(st) st.textContent = "检查失败";
+        toast("检查失败，见下方输出", true);
+      }
+    });
+  });
+
+  var btnUpDl = document.getElementById("btnUpDl");
+  if(btnUpDl) btnUpDl.addEventListener("click", function(){
+    if(!confirm("下载最新版模块包到 /data/media/0/Android/RegularlyClean/download/？\n下载后需在管理器里手动刷入。")) return;
+    var b = this; upBusy(b, true);
+    upRun("download", "下载中", function(t){
+      upBusy(b, false);
+      var kv = upKV(t);
+      if(kv.STATUS === "done"){
+        toast("下载完成 v" + (kv.VER || ""));
+        var st = document.getElementById("rUpState");
+        if(st) st.textContent = "已下载 v" + (kv.VER || "") + "，请在管理器刷入";
+      }else{
+        toast("下载失败，见下方输出", true);
+      }
+    });
+  });
+
+  var btnUpMirror = document.getElementById("btnUpMirror");
+  if(btnUpMirror) btnUpMirror.addEventListener("click", function(){
+    var b = this; upBusy(b, true);
+    upRun("mirrors", "测速中", function(t){
+      upBusy(b, false);
+      toast("镜像测速完成");
+    });
+  });
 
   var btnPreview = document.getElementById("btnPreview");
   if(btnPreview) btnPreview.addEventListener("click", function(){

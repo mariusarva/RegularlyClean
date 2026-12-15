@@ -1,3 +1,42 @@
+## v1.4.4
+
+更新渠道增加镜像加速。
+
+### 新增
+
+- **`update.sh`**：模块内置的更新检查与下载通道，不依赖管理器
+  - `check` 查版本，输出可解析的 `KEY=VALUE`
+  - `download [版本]` 下载模块包到 `数据区/download/`
+  - `mirrors` 逐源测速，列出当前哪些镜像可用
+  - `url <原始URL>` 打印某地址的全部候选源
+- **镜像自动回退**。候选顺序：原始地址 → jsdelivr CDN → `ghfast.top` /
+  `gh-proxy.com` / `ghproxy.net` / `gh-proxy.net` / `ghproxy.cc` / `gh.llkk.cc`，
+  逐个试到通为止。镜像只做 URL 前缀拼接，不改变内容。
+- **WebUI「在线更新」卡片**：当前版本 / 远端版本 / 更新状态 + 检查更新、
+  下载更新、镜像测速三个按钮。
+- WebUI 新增 `webui.sh update {check|download|mirrors}` 后端入口。
+
+### 修复
+
+- **反代返回 200 但内容是 HTML 错误页**。实测 `gh-proxy.net` 对 raw 文件返回
+  一张 195 字节的 HTML，HTTP 状态码是 200，只看状态码会把错误页当 update.json
+  写下去。现在校验首字符必须是 `{`，否则换下一个源。
+- 下载包强校验：`unzip -t` 完整性 + 必需文件存在性（`module.prop`、
+  `customize.sh`、`clear.sh`、`utils.sh`、`daemon.sh`），不过就换源重试。
+
+### 实测（本机，raw 直连不可用）
+
+```
+FAIL  https://raw.githubusercontent.com/.../update.json
+FAIL  https://cdn.jsdelivr.net/gh/.../update.json
+OK    https://ghfast.top/https://raw.githubusercontent.com/.../update.json
+```
+
+即：不加镜像时更新入口在本机完全不可用，加镜像后才能取到 1.4.3 的版本信息
+并成功下载 95,851 B 的模块包。
+
+---
+
 ## v1.4.3
 
 守护进程改为 shell 实现，修复低电量下的空进程风暴。

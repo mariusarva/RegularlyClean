@@ -330,6 +330,20 @@ lastrun)
     echo "none"
   fi
   ;;
+# 在线更新：check 查版本 / download 下载 / mirrors 探测镜像
+update)
+  _act="${2:-check}"
+  case "$_act" in
+    check|download|mirrors)
+      shift 2>/dev/null
+      sh "$MODDIR/update.sh" "$_act" "$@" 2>&1
+      ;;
+    *)
+      echo "bad action" >&2
+      exit 2
+      ;;
+  esac
+  ;;
 # 自动匹配规则：按本机已装 APP 生成 auto_blacklist.txt
 autogen)
   rm -f /data/local/tmp/.rc_progress /data/local/tmp/.rc_autogen.out 2>/dev/null
@@ -552,7 +566,7 @@ clear-rules)
   ;;
 
 *)
-  echo "usage: webui.sh {status|get|setconf|stage-reset|stage-add|stage-commit|run|pause|resume|rotate|apply|clearlog|backup|backups|restore|delbackup|preview|autogen|clear-rules}" >&2
+  echo "usage: webui.sh {status|get|setconf|stage-reset|stage-add|stage-commit|run|pause|resume|rotate|apply|clearlog|backup|backups|restore|delbackup|preview|autogen|clear-rules|update}" >&2
   exit 1
   ;;
 esac

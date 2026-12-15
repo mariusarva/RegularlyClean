@@ -260,7 +260,7 @@ fi
 # 权限
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/RegularlyClean" 0 0 0755
-for f in clear.sh autogen.sh preview.sh init.sh service.sh state.sh action.sh logrotate.sh utils.sh uninstall.sh daemon.sh; do
+for f in clear.sh autogen.sh preview.sh init.sh service.sh state.sh action.sh logrotate.sh utils.sh uninstall.sh daemon.sh update.sh; do
   [ -f "$MODPATH/$f" ] && set_perm "$MODPATH/$f" 0 0 0755
 done
 [ -f "$MODPATH/webroot/webui.sh" ] && set_perm "$MODPATH/webroot/webui.sh" 0 0 0755
