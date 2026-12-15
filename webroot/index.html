@@ -1646,26 +1646,6 @@ header .hright{
       </div>
     </div>
 
-    <div class="card" id="onlineUpCard">
-      <h3><span class="bar"></span>在线更新</h3>
-      <div class="grid2">
-        <div class="row"><span class="k">当前版本</span><span class="v" id="rVer">—</span></div>
-        <div class="row"><span class="k">远端版本</span><span class="v" id="rNewVer">—</span></div>
-        <div class="row full"><span class="k">更新状态</span><span class="v" id="rUpState">未检查</span></div>
-      </div>
-      <div class="btns grid3btn" style="margin-top:10px">
-        <button class="btn primary" id="btnUpCheck">检查更新</button>
-        <button class="btn ghost" id="btnUpDl">下载更新</button>
-        <button class="btn ghost" id="btnUpMirror">镜像测速</button>
-      </div>
-      <pre class="out" id="upOut" hidden></pre>
-      <p class="hint">更新走模块内置通道：官方 raw 与 Release 直连优先，失败自动切 GitHub 反代镜像
-        （ghfast.top / gh-proxy / ghproxy 等），逐个试到通为止。<br>
-        下载包会校验完整性、包内 module.prop 与必需脚本，校验不过自动换下一个源。<br>
-        下载目录：<code>/data/media/0/Android/RegularlyClean/download/</code>，
-        装好后在管理器里刷入即可。</p>
-    </div>
-
     <div class="card">
       <h3><span class="bar"></span>模块播报</h3>
       <div class="desc" id="desc">—</div>
@@ -1688,6 +1668,26 @@ header .hright{
       <p class="hint">「立即清理」= 直接跑一次 clear.sh，不动定时；<br>「重建定时」= 校验 config.ini 后重写 crond 规则并重启守护进程，会顺手清一次。<br>
         「清理预览」= 只读列出会命中哪些路径，不删任何东西；<br>
         「自动匹配规则」= 按本机已装 APP 生成 auto_blacklist.txt，与手写规则合并生效。</p>
+    </div>
+
+    <div class="card" id="onlineUpCard">
+      <h3><span class="bar"></span>在线更新</h3>
+      <div class="grid2">
+        <div class="row"><span class="k">当前版本</span><span class="v" id="rVer">—</span></div>
+        <div class="row"><span class="k">远端版本</span><span class="v" id="rNewVer">—</span></div>
+        <div class="row full"><span class="k">更新状态</span><span class="v" id="rUpState">未检查</span></div>
+      </div>
+      <div class="btns grid3btn" style="margin-top:10px">
+        <button class="btn primary" id="btnUpCheck">检查更新</button>
+        <button class="btn ghost" id="btnUpDl">下载更新</button>
+        <button class="btn ghost" id="btnUpMirror">镜像测速</button>
+      </div>
+      <pre class="out" id="upOut" hidden></pre>
+      <p class="hint">更新走模块内置通道：官方 raw 与 Release 直连优先，失败自动切 GitHub 反代镜像
+        （ghfast.top / gh-proxy / ghproxy 等），逐个试到通为止。<br>
+        下载包会校验完整性、包内 module.prop 与必需脚本，校验不过自动换下一个源。<br>
+        下载目录：<code>/data/media/0/Android/RegularlyClean/download/</code>，
+        装好后在管理器里刷入即可。</p>
     </div>
   </section>
 
