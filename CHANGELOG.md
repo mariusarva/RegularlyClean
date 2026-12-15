@@ -1,3 +1,43 @@
+## v1.4.3
+
+守护进程改为 shell 实现，修复低电量下的空进程风暴。
+
+### 修复
+
+- **前台检测不再调用 su**。原 C 守护每轮对每个配置包名执行
+  `su -c "dumpsys window | grep <包名> | grep mFocusedApp"`，单次拉起 5 个进程
+  （su → sh → dumpsys → grep → grep），`c_while=10` 且配 2 个包时
+  日均约 1.7 万次 su、8 万个短命进程。改为读 `/dev/cpuset/top-app/cgroup.procs`
+  并用 shell 内建 `read` 解析，单轮约 1.9ms、零 fork、零 su。
+- **循环计时改墙钟补偿**。原 C 版 `bl sleep` 后不检查返回值，`sleep()` 被信号中断
+  会提前返回剩余秒数（POSIX 语义，libc 不重试）。低电量下系统频繁冻结/解冻后台进程，
+  SIGCONT 每次中断就提前一轮，最坏退化为忙等空转。新版每轮以 `/proc/uptime`
+  校准，睡眠不足则补足，从结构上消除这种退化。
+- **top-app 组需按 `oom_score_adj` 过滤**。该组里混有 `adj=-1000` 的持久守护
+  （如 MT 管理器的 `mtio daemon`）和 `adj=100` 的可见进程，直接匹配会持续误判为前台。
+  现只认 `adj=0`，且 cmdline 首段必须等于包名或 `<包名>:<子进程>`，
+  避免命令行里带包名字样的 shell 进程被误判。
+- **`c_clear_sleep` 默认 4 → 120**。原值配合 `c_while=5` 时几乎每轮轮询都触发一次
+  `clear.sh`，而单次 clear.sh 会 fork 数十个进程，是进程堆积的主因。
+
+### 变更
+
+- 新增 `daemon.sh`，`service.sh` 改为拉起它；C 二进制 `RegularlyClean` 保留在包内
+  供回退，不再被启动
+- `utils.sh` 的 `list_daemon_pids` / `killAll` 同时识别 shell 守护与旧 C 进程
+- `c_while` 默认 5 → 30
+- 配置键完全兼容，升级后仍读同一份 `config.ini`
+
+### 实测
+
+| 指标 | C 版 | shell 版 |
+|---|---|---|
+| 60–120 秒窗口总 CPU | 610ms / 60s（10.2 ms/s） | 230ms / 120s（1.92 ms/s） |
+| 单轮前台检测 | 37–48 ms + 5 个进程 | 约 1.9 ms，零 fork |
+| 日均 su 调用 | 约 17,280 次 | 0 |
+
+---
+
 ## v1.4.2
 
 权限收紧 + 定时规则修复。

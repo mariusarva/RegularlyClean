@@ -93,12 +93,15 @@ c_debug=n
 # 调试功能。
 # 一般情况不需要调整。
 
-# C 程序积极性。
-# 每次循环间隔时间(秒)。
-c_while=5
+# 守护进程积极性。
+# 每次循环间隔时间(秒)。越小越灵敏，但前台检测次数也越多。
+# 默认 30：日均约 2880 次检测（改版后单次约 1.9ms，无 fork 无 su）。
+c_while=30
 
-# 在目标APP内延长的清理间隔(秒)。
-c_clear_sleep=4
+# 在目标APP内两次清理之间的最小间隔(秒)。
+# 原默认 4 秒与 c_while=5 配合时，几乎每轮轮询都会触发一次清理，
+# 单次 clear.sh 会 fork 数十个进程，是低电量下进程堆积的主要来源。
+c_clear_sleep=120
 # 日志自动轮转 (y/n)
 # 每次清理前检查 log.txt，超过下面任一阈值就自动裁剪。
 log_auto=y
@@ -257,7 +260,7 @@ fi
 # 权限
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/RegularlyClean" 0 0 0755
-for f in clear.sh autogen.sh preview.sh init.sh service.sh state.sh action.sh logrotate.sh utils.sh uninstall.sh; do
+for f in clear.sh autogen.sh preview.sh init.sh service.sh state.sh action.sh logrotate.sh utils.sh uninstall.sh daemon.sh; do
   [ -f "$MODPATH/$f" ] && set_perm "$MODPATH/$f" 0 0 0755
 done
 [ -f "$MODPATH/webroot/webui.sh" ] && set_perm "$MODPATH/webroot/webui.sh" 0 0 0755

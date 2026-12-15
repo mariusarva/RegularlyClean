@@ -55,10 +55,27 @@ list_crond_pids() {
 }
 
 list_daemon_pids() {
-  local d c
+  local d c cl
   for d in /proc/[0-9]*; do
     { read -r c <"$d/comm"; } 2>/dev/null || continue
-    [ "$c" = "RegularlyClean" ] && echo "${d#/proc/}"
+    case "$c" in
+    sh | ash | dash) ;;
+    # 兼容仍以 C 二进制运行的旧版本
+    RegularlyClean)
+      echo "${d#/proc/}"
+      continue
+      ;;
+    *) continue ;;
+    esac
+    cl=$(tr '\0' ' ' <"$d/cmdline" 2>/dev/null)
+    case "$cl" in
+    *daemon.sh*)
+      case "${d#/proc/}" in
+      "$$" | "$PPID") continue ;;
+      esac
+      echo "${d#/proc/}"
+      ;;
+    esac
   done
 }
 

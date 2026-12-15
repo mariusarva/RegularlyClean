@@ -20,7 +20,7 @@ echo -n "$MODDIR" >"$path"/module_path
 logClear "开机启动成功！"
 killAll
 sh "$MODDIR"/init.sh
-( cd / && setsid "$MODDIR/RegularlyClean" </dev/null >/dev/null 2>&1 & )
+( cd / && setsid sh "$MODDIR/daemon.sh" </dev/null >/dev/null 2>&1 & )
 
 # 迁出可冻结 cgroup：HyperOS 会整组冻结 /apps/uid_<n>
 sleep 1
