@@ -102,6 +102,7 @@ fix_perms() {
     find "$MODDIR" -type f -exec chmod 0644 {} + 2>/dev/null
     chmod 0755 "$MODDIR"/*.sh 2>/dev/null
     chmod 0755 "$MODDIR/webroot"/*.sh 2>/dev/null
+    chmod 0755 "$MODDIR/scheduled_tasks"/*.sh 2>/dev/null
     [ -f "$MODDIR/RegularlyClean" ] && chmod 0755 "$MODDIR/RegularlyClean" 2>/dev/null
   }
   [ -d "$path" ] && {

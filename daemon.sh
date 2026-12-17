@@ -12,6 +12,9 @@
 #      clear_only_once / manager_control / clear），切换无需改 config.ini。
 # ============================================================
 
+# 启动即迁出可冻结 cgroup（HyperOS 整组冻结 apps/uid_<n> 会连坐守护）
+echo $$ >/sys/fs/cgroup/system/cgroup.procs 2>/dev/null
+
 MODDIR=$(cd "$(dirname "$0")" && pwd)
 . "$MODDIR/utils.sh"
 

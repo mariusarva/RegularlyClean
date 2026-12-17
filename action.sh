@@ -18,13 +18,13 @@ mkdir -p "$MODDIR/data"
 
 if [ -f "$FLAG" ]; then
   rm -f "$FLAG"
-  setdesc "CROND: [ 已恢复运行，等待下次清理 ]"
+  setdesc "APP触发: [ 已恢复运行 ]"
   logd "[pause] 已手动恢复清理"
   echo "✅ 已恢复清理"
   echo "下次定时到点即正常执行；也可以回 WebUI 点「立即清理」。"
 else
   printf 'at=%s\n' "$(date '+%Y-%m-%d %H:%M')" > "$FLAG"
-  setdesc "CROND: [ 已暂停 · 再点一次操作恢复 ]"
+  setdesc "APP触发: [ 已暂停 · 再点一次操作恢复 ]"
   logd "[pause] 已手动暂停清理"
   echo "⏸ 已暂停清理"
   echo "定时清理与打开 APP 触发的清理都会跳过；日志轮转照常。"

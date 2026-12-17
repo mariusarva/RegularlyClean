@@ -2,12 +2,13 @@
 # ============================================================
 # RegularlyClean · 在线更新检查与下载（带镜像加速）
 #
-# 背景：模块管理器（KSU / Magisk）读取 module.prop 的 updateJson，
-# 只认 GitHub 原始地址，在部分网络下 raw.githubusercontent.com
-# 与 objects.githubusercontent.com 会不可达或极慢，更新入口等于失效。
+# 背景：模块管理器（KSU / Magisk）读取 module.prop 的 updateJson。
+# 2026-12-18 起更新通道首选 CNB（cnb.cool，国内直连），GitHub 作镜像兜底：
+#   - updateJson 指向 CNB 的 update.json 与 Release 附件，直连不走反代
+#   - CNB 不可达时由镜像兜底，绝不空转等待
 # 本脚本在模块内自建一条独立通道：
 #
-#   1. update.json：raw → jsdelivr CDN → 各 GitHub 反代，逐个试
+#   1. update.json：CNB 直连（首选）→ GitHub raw → jsdelivr → 反代，逐个试
 #   2. 模块 zip  ：Release 直链 → 各反代镜像，逐个试
 #
 # 镜像前缀只做 URL 拼接，不改变内容；下载后强校验模块结构，
@@ -80,6 +81,10 @@ fetch_one() { # $1=url $2=out $3=超时秒
 candidates() { # $1=原始URL
   local u="$1" pre
   printf '%s\n' "$u"
+  # CNB（首选通道）：国内直连，GitHub 反代对它无意义，只加无谓耗时 → 不生成镜像候选
+  case "$u" in
+  https://cnb.cool/*|https://raw.cnb.cool/*) return 0 ;;
+  esac
   case "$u" in
   https://raw.githubusercontent.com/*)
     # raw 文件的 CDN 镜像（jsdelivr 只服务仓库文件，不服务 Release 附件）

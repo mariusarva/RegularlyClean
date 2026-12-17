@@ -1,3 +1,32 @@
+## v1.5.0
+
+碎屏清理（BrokenClear）：移除定时，根治卡死，守护不空转。
+
+### 破坏性变更
+
+- **定时清理（crond）已移除**。`init.sh` / `state.sh` / `create_crond.sh` 不再启动 crond，
+  crontab 规则清空。清理改为只由 APP 触发守护进程执行。
+- **模块改名**：KernelSU 卡片显示「碎屏清理」，WebUI 显示「BrokenClear」。
+  `id` 保持 `RegularlyClean` 不变，避免被管理器当成新模块重装丢配置。
+
+### 修复
+
+- **WebUI 卡死根治**：KSU App(uid 10411) 的 cgroup 被 HyperOS 整组冻结时，
+  WebUI 派生的 shell 继承 `apps/uid_*` 卡在 `do_freezer_trap`。现在 `webui.sh`
+  与 `create_crond.sh` 启动即把自身迁到 `/system` cgroup，子进程一并继承。
+- **守护不空转**：开机守护由 C 二进制 `RegularlyClean` 改为 shell 版 `daemon.sh`
+  （墙钟补偿，sleep 被信号中断不会退化成空转），并在启动时迁出可冻结 cgroup。
+  `service.sh` / `state.sh` / `create_crond.sh` 的守护启动全部同步切换。
+
+### 变更
+
+- **更新通道首选 CNB**：`updateJson` 指向 `cnb.cool/fta-fork/RegularlyClean`，
+  `update.json` 的 zipUrl / changelog 同步改 CNB；GitHub 仓库继续镜像发布作兜底。
+  `update.sh` 对 CNB 地址直连、不套 GitHub 反代。
+- WebUI 文案清除上一轮遗留的定时描述，运行状态显示「定时清理：已移除」。
+
+---
+
 ## v1.4.5
 
 修复「在线更新」卡片不显示，按钮排成一行。

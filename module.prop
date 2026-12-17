@@ -1,7 +1,7 @@
 id=RegularlyClean
-name=定时清理
-version=1.4.5
-versionCode=1405
+name=碎屏清理
+version=1.5.0
+versionCode=1500
 author=Mari0us
-description=Scheduled cache cleanup for Android. crond, per-app rules, whitelist, WebUI.
-updateJson=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/update.json
+description=APP触发清理 · 已移除定时 · BrokenClear
+updateJson=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/update.json

@@ -551,7 +551,7 @@ KEEP_LOCK=$(sed -n 's/^auto_keep_lock=//p' "$path/config.ini" 2>/dev/null | head
 # 暂停开关：存在 data/pause 时跳过本次清理
 if [[ -f "$MODDIR/data/pause" ]]; then
   logd "[pause] 已暂停，本次跳过清理"
-  sed -i "/^description=/c description=CROND: [ 已暂停 · 点操作按钮恢复 ]" "$MODDIR/module.prop" 2>/dev/null
+  sed -i "/^description=/c description=APP触发: [ 已暂停 · 点操作按钮恢复 ]" "$MODDIR/module.prop" 2>/dev/null
   sh "$MODDIR/logrotate.sh" >/dev/null 2>&1
   exit 0
 fi
@@ -674,7 +674,7 @@ if is_screen_on; then Screen_status="true"; else Screen_status="false"; fi
       "$freed_kb" "$freed_mb" "$freed_disp" "$RUN_FILE" "$RUN_DIR" "$FILE" "$DIR" "$(date '+%Y-%m-%d %H:%M')" \
       >"$MODDIR/data/last_run" 2>/dev/null
     # 模块卡片显示当天累计
-    sed -i "/^description=/c description=CROND: [ 今日已清除: $FILE个黑名单文件 | $DIR个黑名单文件夹 | 释放 ${freed_disp} ]" "$MODDIR/module.prop"
+    sed -i "/^description=/c description=APP触发: [ 今日已清除: $FILE个黑名单文件 | $DIR个黑名单文件夹 | 释放 ${freed_disp} ]" "$MODDIR/module.prop"
   }
 } || {
   logd "[状态]: [息屏] 不执行"

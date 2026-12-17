@@ -1,48 +1,40 @@
-# 全局变量
+#!/system/bin/sh
+# ============================================================
+# RegularlyClean · 状态入口（原"恢复定时"）
+# 2026-12-18 改：定时清理已移除，不再启动 crond。
+# 此脚本现在只负责重建 APP 触发守护并迁出可冻结 cgroup。
+# ============================================================
 MODDIR=$(cd "$(dirname "$0")" && pwd)
 
-. "$MODDIR/utils.sh"
+. "$MODDIR"/utils.sh
 
-# 重写
-
-mkdir -p "$crondPath" "$MODDIR/data/whitelist" "$MODDIR/data/date" 2>/dev/null
+mkdir -p "$MODDIR/data/regularly.d" "$MODDIR/data/whitelist" "$MODDIR/data/date" 2>/dev/null
 fix_perms 2>/dev/null
 
-CROND_BIN=""
-for c in /data/adb/ksu/bin/busybox /data/adb/ap/bin/busybox; do
-  [ -x "$c" ] && { CROND_BIN="$c crond"; break; }
-done
-if [ -z "$CROND_BIN" ]; then
-  MP=$(magisk --path 2>/dev/null)
-  [ -n "$MP" ] && [ -x "$MP/.magisk/busybox/crond" ] && CROND_BIN="$MP/.magisk/busybox/crond"
-fi
-[ -z "$CROND_BIN" ] && CROND_BIN="crond"
-
-# 停旧实例
-for p in $(list_crond_pids); do
+# 停旧守护
+for p in $(list_daemon_pids); do
   kill -9 "$p" 2>/dev/null
 done
 sleep 1
 
-# 有已保存的规则就复用，否则走 create_crond.sh 重新生成
-if [ -f "$MODDIR/data/crond_data" ] && [ -s "$MODDIR/data/crond_data" ]; then
-  time=$(cat "$MODDIR/data/crond_data")
-  if [ -n "$time" ]; then
-    echo "$time $MODDIR/clear.sh" >"$crondFile"
-    $CROND_BIN -c "$crondPath" >/dev/null 2>&1
-    sleep 1
-    if [ -n "$(list_crond_pids)" ]; then
-      sed -i "/^description=/c description=CROND: [定时进程已恢复运行，请等待开始清理···]" "$MODDIR/module.prop" 2>/dev/null
-      logd "定时已恢复 | 规则: $time"
-    else
-      logd "定时恢复失败（crond 未启动）"
-      exit 1
-    fi
-  else
-    sh "$path/scheduled_tasks/create_crond.sh" >/dev/null 2>&1
-  fi
-else
-  sh "$path/scheduled_tasks/create_crond.sh" >/dev/null 2>&1
+# 启动 APP 触发守护
+if [ -f "$MODDIR/daemon.sh" ]; then
+  ( cd / && setsid sh "$MODDIR/daemon.sh" </dev/null >/dev/null 2>&1 & )
+elif [ -x "$MODDIR/RegularlyClean" ]; then
+  ( cd / && setsid "$MODDIR/RegularlyClean" </dev/null >/dev/null 2>&1 & )
 fi
+sleep 1
+if [ -n "$(list_daemon_pids)" ]; then
+  sed -i "/^description=/c description=APP触发: [ 守护已恢复运行 ]" "$MODDIR/module.prop" 2>/dev/null
+  logd "APP 触发守护已恢复（shell）"
+else
+  sed -i "/^description=/c description=APP触发: [ 守护恢复失败，请检查日志 ]" "$MODDIR/module.prop" 2>/dev/null
+  logd "守护恢复失败（daemon.sh / RegularlyClean 均未启动）"
+  exit 1
+fi
+
+# 迁出可冻结 cgroup
+unfreeze_module_procs
+for p in $(list_daemon_pids); do unfreeze_pid "$p"; done
 
 exit 0

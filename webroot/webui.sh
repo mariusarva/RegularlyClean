@@ -1,4 +1,9 @@
 #!/system/bin/sh
+# 冻结根治（2026-12-18）：KSU App(uid 10411) 的 cgroup 会被系统整组冻结，
+# WebUI 从它派生的 shell 继承 apps/uid_* 后会卡在 do_freezer_trap。
+# 启动即把自身迁到 /system cgroup，后续 tail / create_crond.sh 子进程一并继承，
+# apply / restore 等长脚本不再被冻结连坐。
+echo $$ >/sys/fs/cgroup/system/cgroup.procs 2>/dev/null
 # ============================================================
 # RegularlyClean · WebUI 后端
 # 作用域：只读写本模块目录与模块自身数据目录
@@ -432,7 +437,7 @@ restore)
       && echo "已同时还原 auto_blacklist.txt"
   fi
   rm -rf "$STAGE"
-  echo "已恢复 $n，正在重建定时…"
+  echo "已恢复 $n，正在重建 APP 触发守护…"
   sh "$DATA/scheduled_tasks/create_crond.sh" 2>&1 | $BB tail -n 20
   ;;
 
@@ -464,7 +469,7 @@ delbackup)
   ;;
 
 apply)
-  # 走模块自带的校验+重建流程：校验 config.ini → 重写 crond → 重启守护
+  # 2026-12-18：定时已移除，改为校验 config.ini → 重建 APP 触发守护
   sh "$DATA/scheduled_tasks/create_crond.sh" 2>&1 | $BB tail -n 40
   ;;
 

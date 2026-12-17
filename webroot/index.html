@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f14">
-<title>定时清理 · WebUI</title>
+<title>BrokenClear · WebUI</title>
 <style>
   @import "/internal/insets.css";
   :root{
@@ -1596,7 +1596,7 @@ header .hright{
 <body>
 
 <header>
-  <div class="hleft">定时清理 <span id="ver"></span></div>
+  <div class="hleft">BrokenClear <span id="ver"></span></div>
   <h1 id="pageTitle">概览</h1>
   <div class="hright">
     <button class="themebtn" id="btnTheme" title="主题">◐</button>
@@ -1631,16 +1631,16 @@ header .hright{
       <div class="btns" style="margin-top:10px">
         <button class="btn primary" id="btnPause">暂停清理</button>
       </div>
-      <p class="hint">暂停后：定时清理、打开 APP 触发的清理都会跳过，日志轮转照常。<br>
+      <p class="hint">暂停后：打开 APP 触发的清理会跳过，日志轮转照常。<br>
         不进 WebUI 也能切换：管理器里模块卡片 → <b>操作</b> 按钮点一下即暂停 / 再点恢复。</p>
     </div>
 
     <div class="card">
       <h3><span class="bar"></span>运行状态</h3>
       <div class="grid2">
-        <div class="row"><span class="k">crond</span><span class="v" id="rCrond">—</span></div>
+        <div class="row"><span class="k">定时清理</span><span class="v" id="rCrond">已移除</span></div>
         <div class="row"><span class="k">守护进程</span><span class="v" id="rDaemon">—</span></div>
-        <div class="row full"><span class="k">定时规则</span><span class="v" id="rCron">—</span></div>
+        <div class="row full"><span class="k">定时规则</span><span class="v" id="rCron">已移除</span></div>
         <div class="row"><span class="k">当前时间</span><span class="v" id="rNow">—</span></div>
         <div class="row"><span class="k">日志大小</span><span class="v" id="rLog">—</span></div>
       </div>
@@ -1665,7 +1665,7 @@ header .hright{
           <div id="progBar" style="height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#22c55e);transition:width .25s ease"></div>
         </div>
       </div>
-      <p class="hint">「立即清理」= 直接跑一次 clear.sh，不动定时；<br>「重建定时」= 校验 config.ini 后重写 crond 规则并重启守护进程，会顺手清一次。<br>
+      <p class="hint">「立即清理」= 直接跑一次 clear.sh；<br>「保存并应用」= 校验 config.ini 后重启 APP 触发守护，会顺手清一次。<br>
         「清理预览」= 只读列出会命中哪些路径，不删任何东西；<br>
         「自动匹配规则」= 按本机已装 APP 生成 auto_blacklist.txt，与手写规则合并生效。</p>
     </div>
@@ -1707,7 +1707,7 @@ header .hright{
         <span class="lb"><b>每隔几天</b><i>1 – 31</i></span>
         <input type="number" id="iDay" min="1" max="31" inputmode="numeric">
       </label>
-      <p class="hint">crond 只认星期字段不认「每隔几天」，what_day 由守护进程自己判断，填 1 表示每天。</p>
+      <p class="hint">定时功能已移除，以上三项不再生效；清理只在打开下方名单内的 APP 时触发。</p>
     </div>
 
     <div class="card">
@@ -1881,7 +1881,7 @@ header .hright{
       </div>
       <div class="meter"><span id="bkSel">未选择</span><span>勾选后可批量删除</span></div>
       <div id="bkList"><div class="hint">读取中…</div></div>
-      <p class="hint">恢复前会自动把当前配置另存为 <b>pre-restore-时间戳.tar.gz</b>，恢复后自动重建定时并重启守护。<br>
+      <p class="hint">恢复前会自动把当前配置另存为 <b>pre-restore-时间戳.tar.gz</b>，恢复后自动重启 APP 触发守护。<br>
         备份文件也可以用文件管理器拷走，换机时放回 backup 目录即可在这里导入。</p>
       <pre class="out" id="bkOut" hidden></pre>
     </div>
@@ -2171,13 +2171,13 @@ header .hright{
       setText("ver", state.version || "");
       setText("rVer", state.version ? ("v" + state.version) : "—");
       setText("subdesc", state.desc || "模块运行中");
-      setText("rCrond", state.crond_pid ? state.crond_pid.trim() : "未运行");
+      setText("rCrond", "已移除");
       setText("rDaemon", state.daemon_pid ? state.daemon_pid.trim() : "未运行");
       var _ec = document.getElementById("rCrond");
-      if(_ec) _ec.className = "v " + (state.crond_pid ? "run" : "stop");
+      if(_ec) _ec.className = "v";
       var _ed = document.getElementById("rDaemon");
       if(_ed) _ed.className = "v " + (state.daemon_pid ? "run" : "stop");
-      setText("rCron", state.cron || "未设置");
+      setText("rCron", "已移除");
       setText("rNow", String(state.now || "").replace(/^\d{4}-\d{2}-\d{2}[ T]/, "") || "—");
       var ls = parseInt(state.log_size || "0", 10);
       setText("rLog", ls > 1024 ? (ls / 1024).toFixed(1) + " KB" : ls + " B");
@@ -2288,7 +2288,7 @@ header .hright{
       var out = document.getElementById("applyOut");
       out.hidden = false;
       out.textContent = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
-      toast(r.errno === 0 ? "已应用，定时已重建" : "应用返回异常，请看输出", r.errno !== 0);
+      toast(r.errno === 0 ? "已应用，守护已重建" : "应用返回异常，请看输出", r.errno !== 0);
       await loadStatus();
     }catch(e){ toast(String(e.message || e), true); }
     busy(btn, false);
@@ -2478,7 +2478,7 @@ header .hright{
     wsh("restore '" + name + "'").then(function(r){
       out.hidden = false;
       out.textContent = (r.stdout || "") + (r.stderr ? "\n" + r.stderr : "");
-      toast(r.errno === 0 ? "已恢复并重建定时" : "恢复失败，见输出", r.errno !== 0);
+      toast(r.errno === 0 ? "已恢复并重建守护" : "恢复失败，见输出", r.errno !== 0);
       loadBackups(); loadStatus(); loadList("black"); loadList("white");
       busy(btn, false);
     });
