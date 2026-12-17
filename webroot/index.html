@@ -1694,23 +1694,6 @@ header .hright{
   <!-- ============ 1 计划 ============ -->
   <section class="page" id="p1">
     <div class="card">
-      <h3><span class="bar"></span>执行频率</h3>
-      <label class="f">
-        <span class="lb"><b>每多少分钟</b><i>1 – 60</i></span>
-        <input type="number" id="iMinute" min="1" max="60" inputmode="numeric">
-      </label>
-      <label class="f">
-        <span class="lb"><b>运行时段</b><i>如 1-23 / 7-23</i></span>
-        <input type="text" id="iTime" placeholder="1-23">
-      </label>
-      <label class="f" style="margin-bottom:0">
-        <span class="lb"><b>每隔几天</b><i>1 – 31</i></span>
-        <input type="number" id="iDay" min="1" max="31" inputmode="numeric">
-      </label>
-      <p class="hint">定时功能已移除，以上三项不再生效；清理只在打开下方名单内的 APP 时触发。</p>
-    </div>
-
-    <div class="card">
       <h3><span class="bar"></span>APP 监测清理</h3>
       <label class="f">
         <span class="lb"><b>打开 APP 时清理</b><i></i></span>
@@ -2229,9 +2212,6 @@ header .hright{
   segBind("segLogAuto", "logauto", segVal);
 
   function fillPlan(s){
-    document.getElementById("iMinute").value = s.minute || "";
-    document.getElementById("iTime").value   = s.what_time || "";
-    document.getElementById("iDay").value    = s.what_day || "";
     document.getElementById("iMb").value     = s.bigfile_mb || "";
     segVal.skip = s.bigfile_auto_skip === "y" ? "y" : "n";
     segVal.mod  = s.clear_mod === "y" ? "y" : "n";
@@ -2267,19 +2247,10 @@ header .hright{
 
   document.getElementById("btnApply").addEventListener("click", async function(){
     var btn = this;
-    var minute = document.getElementById("iMinute").value.trim();
-    var time   = document.getElementById("iTime").value.trim();
-    var day    = document.getElementById("iDay").value.trim();
     var mb     = document.getElementById("iMb").value.trim();
-    if(!/^\d{1,2}$/.test(minute) || +minute < 1 || +minute > 60) return toast("minute 需要 1–60", true);
-    if(!/^(\d{1,2}-\d{1,2}|\d{1,2}|\*)$/.test(time))           return toast("what_time 格式如 1-23", true);
-    if(day !== "" && (!/^\d{1,2}$/.test(day) || +day < 1 || +day > 31)) return toast("what_day 需要 1–31", true);
     if(mb !== "" && (!/^\d{1,4}$/.test(mb) || +mb < 1))          return toast("bigfile_mb 需要正整数", true);
     busy(btn, true);
     try{
-      await setconf("minute", minute);
-      await setconf("what_time", time);
-      await setconf("what_day", day === "" ? "" : day);
       await setconf("bigfile_auto_skip", segVal.skip);
       await setconf("bigfile_mb", mb === "" ? "20" : mb);
       await setconf("clear_mod", segVal.mod);
