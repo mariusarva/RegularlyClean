@@ -518,13 +518,13 @@ input:focus,textarea:focus,.ta-lg:focus{ outline:1px solid var(--m3-acc) !import
 #nav button::before{
   font-size:19px; line-height:1; display:block;
 }
-#nav button:nth-of-type(1)::before{ content:"🏠" }
-#nav button:nth-of-type(2)::before{ content:"⏱" }
-#nav button:nth-of-type(3)::before{ content:"🚫" }
-#nav button:nth-of-type(4)::before{ content:"🛡" }
-#nav button:nth-of-type(5)::before{ content:"📦" }
-#nav button:nth-of-type(6)::before{ content:"💾" }
-#nav button:nth-of-type(7)::before{ content:"📄" }
+/* 图标按 data-p 绑定，不随按钮数量/顺序变化（v1.5.4 修：删「计划」后错位） */
+#nav button[data-p="0"]::before{ content:"🏠" }
+#nav button[data-p="2"]::before{ content:"🚫" }
+#nav button[data-p="3"]::before{ content:"🛡" }
+#nav button[data-p="6"]::before{ content:"📄" }
+#nav button[data-p="4"]::before{ content:"📦" }
+#nav button[data-p="5"]::before{ content:"💾" }
 #nav button.on{
   background:var(--m3-pill) !important;
   color:var(--m3-on) !important;

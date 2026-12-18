@@ -1,7 +1,7 @@
 id=RegularlyClean
 name=碎屏清理
-version=1.5.3
-versionCode=1503
+version=1.5.4
+versionCode=1504
 author=Mari0us
 description=APP触发清理 · 已移除定时 · BrokenClear
 updateJson=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/update.json
