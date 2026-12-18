@@ -835,12 +835,12 @@ input:focus, textarea:focus, .ta-lg:focus{
 
 
 /* ===== 计划页压缩 ===== */
-#p1 .card{
+#cfgArea .card{
   padding:13px 15px !important;
   margin-bottom:7px !important;
   border-radius:18px !important;
 }
-#p1 .card h3{
+#cfgArea .card h3{
   font-size:12.5px !important;
   font-weight:600 !important;
   margin:0 0 9px !important;
@@ -848,35 +848,35 @@ input:focus, textarea:focus, .ta-lg:focus{
 }
 
 /* 表单行水平化：标签在左、控件在右 */
-#p1 .f{
+#cfgArea .f{
   display:flex !important;
   align-items:center !important;
   gap:10px !important;
   margin-bottom:7px !important;
 }
-#p1 .f .lb{
+#cfgArea .f .lb{
   flex:1 1 auto;
   min-width:0;
   display:flex;
   flex-direction:column;
   gap:0;
 }
-#p1 .f .lb b{
+#cfgArea .f .lb b{
   font-size:12.5px !important;
   font-weight:500 !important;
   color:var(--m3-on) !important;
   letter-spacing:0 !important;
   line-height:1.3;
 }
-#p1 .f .lb i{
+#cfgArea .f .lb i{
   font-size:10px !important;
   font-style:normal !important;
   color:var(--m3-on-var) !important;
   line-height:1.2;
 }
 
-#p1 .f input[type=number],
-#p1 .f input[type=text]{
+#cfgArea .f input[type=number],
+#cfgArea .f input[type=text]{
   flex:0 0 auto !important;
   width:96px !important;
   padding:8px 11px !important;
@@ -884,25 +884,25 @@ input:focus, textarea:focus, .ta-lg:focus{
   text-align:right !important;
   border-radius:11px !important;
 }
-#p1 .f .seg{
+#cfgArea .f .seg{
   flex:0 0 auto !important;
   width:126px !important;
 }
-#p1 .f .seg button{
+#cfgArea .f .seg button{
   padding:7px 0 !important;
   font-size:11.5px !important;
 }
 
 /* 多行输入独占一行，限高内部滚 */
-#p1 .f:has(textarea){
+#cfgArea .f:has(textarea){
   flex-wrap:wrap !important;
   align-items:flex-start !important;
 }
-#p1 .f:has(textarea) .lb{
+#cfgArea .f:has(textarea) .lb{
   flex-basis:100% !important;
   margin-bottom:5px;
 }
-#p1 .f textarea{
+#cfgArea .f textarea{
   width:100% !important;
   flex-basis:100% !important;
   padding:9px 11px !important;
@@ -913,9 +913,9 @@ input:focus, textarea:focus, .ta-lg:focus{
   resize:none;
 }
 
-#p1 .hint{ display:none !important }
-#p1 .btns{ gap:7px !important; margin-top:7px !important }
-#p1 .btn{
+#cfgArea .hint{ display:none !important }
+#cfgArea .btns{ gap:7px !important; margin-top:7px !important }
+#cfgArea .btn{
   padding:9px 14px !important;
   font-size:12.5px !important;
 }
@@ -1069,32 +1069,32 @@ header .htxt h1{ margin:0 !important }
 #p5 .meter{ font-size:10.5px !important; padding:5px 0 !important }
 
 /* 计划页：再压一档，尽量一屏放下 */
-#p1 .card{
+#cfgArea .card{
   padding:11px 14px !important;
   margin-bottom:6px !important;
 }
-#p1 .card h3{
+#cfgArea .card h3{
   font-size:12px !important;
   margin:0 0 7px !important;
 }
-#p1 .f{
+#cfgArea .f{
   margin-bottom:6px !important;
   gap:8px !important;
 }
-#p1 .f .lb b{ font-size:12px !important }
-#p1 .f .lb i{ font-size:9.5px !important }
-#p1 .f input[type=number],
-#p1 .f input[type=text]{
+#cfgArea .f .lb b{ font-size:12px !important }
+#cfgArea .f .lb i{ font-size:9.5px !important }
+#cfgArea .f input[type=number],
+#cfgArea .f input[type=text]{
   padding:7px 10px !important;
   font-size:12px !important;
   width:92px !important;
 }
-#p1 .f textarea{
+#cfgArea .f textarea{
   height:64px !important;
   min-height:64px !important;
   font-size:11.5px !important;
 }
-#p1 .btn{
+#cfgArea .btn{
   padding:8px 13px !important;
   font-size:12px !important;
 }
@@ -1158,29 +1158,29 @@ header .hright{
 
 
 /* 计划页：标签与范围同行，避免两行占高 */
-#p1 .f .lb{
+#cfgArea .f .lb{
   flex-direction:row !important;
   align-items:baseline !important;
   gap:6px !important;
 }
-#p1 .f .lb b{
+#cfgArea .f .lb b{
   font-size:12.5px !important;
   font-weight:500 !important;
 }
-#p1 .f .lb i{
+#cfgArea .f .lb i{
   font-size:10px !important;
   color:var(--m3-on-var) !important;
 }
 /* 表单行再收一点 */
-#p1 .f{
+#cfgArea .f{
   margin-bottom:5px !important;
 }
-#p1 .f + .f{
+#cfgArea .f + .f{
   border-top:1px solid var(--m3-card-2);
   padding-top:7px;
 }
 /* 卡片标题弱化，靠内容说话 */
-#p1 .card h3{
+#cfgArea .card h3{
   font-size:11.5px !important;
   font-weight:500 !important;
   letter-spacing:.2px;
@@ -1190,33 +1190,33 @@ header .hright{
 
 
 /* 计划页：两个数值项用 grid 并排，避免 inline-flex 压塌行高 */
-#p1 .f2{
+#cfgArea .f2{
   display:grid !important;
   grid-template-columns:1fr 1fr;
   gap:0 12px;
   border-top:1px solid var(--m3-card-2);
   padding-top:7px;
 }
-#p1 .f2 .f{
+#cfgArea .f2 .f{
   margin-bottom:0 !important;
   border-top:0 !important;
   padding-top:0 !important;
   min-width:0;
 }
-#p1 .f2 .f .lb{
+#cfgArea .f2 .f .lb{
   flex-direction:row !important;
   align-items:baseline;
   gap:4px;
   min-width:0;
 }
-#p1 .f2 .f .lb b{
+#cfgArea .f2 .f .lb b{
   font-size:11.5px !important;
   white-space:nowrap;
 }
-#p1 .f2 .f .lb i{
+#cfgArea .f2 .f .lb i{
   font-size:9px !important;
 }
-#p1 .f2 .f input{
+#cfgArea .f2 .f input{
   width:62px !important;
   padding:6px 8px !important;
   font-size:11.5px !important;
@@ -1261,53 +1261,53 @@ header .hright{
 
 
 /* 计划页：压到一屏 */
-#p1{
+#cfgArea{
   padding-top:2px !important;
 }
-#p1 .card{
+#cfgArea .card{
   padding:10px 12px !important;
   margin-bottom:6px !important;
   border-radius:16px !important;
 }
-#p1 .card h3{
+#cfgArea .card h3{
   font-size:11px !important;
   font-weight:500 !important;
   margin:0 0 5px !important;
   opacity:.7;
   letter-spacing:.3px;
 }
-#p1 .f{
+#cfgArea .f{
   margin-bottom:4px !important;
   gap:6px !important;
 }
-#p1 .f + .f{
+#cfgArea .f + .f{
   padding-top:4px !important;
 }
-#p1 .f .lb{
+#cfgArea .f .lb{
   gap:5px !important;
 }
-#p1 .f .lb b{
+#cfgArea .f .lb b{
   font-size:11.5px !important;
   line-height:1.25;
 }
-#p1 .f .lb i{
+#cfgArea .f .lb i{
   font-size:9px !important;
 }
-#p1 .f input[type=number],
-#p1 .f input[type=text]{
+#cfgArea .f input[type=number],
+#cfgArea .f input[type=text]{
   width:78px !important;
   padding:6px 9px !important;
   font-size:11.5px !important;
   border-radius:9px !important;
 }
-#p1 .f .seg{
+#cfgArea .f .seg{
   width:108px !important;
 }
-#p1 .f .seg button{
+#cfgArea .f .seg button{
   padding:6px 0 !important;
   font-size:10.5px !important;
 }
-#p1 .f textarea{
+#cfgArea .f textarea{
   height:50px !important;
   min-height:50px !important;
   padding:7px 9px !important;
@@ -1315,25 +1315,25 @@ header .hright{
   border-radius:9px !important;
   line-height:1.45 !important;
 }
-#p1 .f:has(textarea){
+#cfgArea .f:has(textarea){
   margin-bottom:2px !important;
 }
-#p1 .f:has(textarea) .lb{
+#cfgArea .f:has(textarea) .lb{
   margin-bottom:3px !important;
 }
 /* 两列数值行 */
-#p1 .f2{
+#cfgArea .f2{
   gap:0 8px !important;
   padding-top:5px !important;
 }
-#p1 .f2 .f .lb b{ font-size:11px !important }
-#p1 .f2 .f input{ width:56px !important; padding:6px 7px !important }
+#cfgArea .f2 .f .lb b{ font-size:11px !important }
+#cfgArea .f2 .f input{ width:56px !important; padding:6px 7px !important }
 
-#p1 .btns{
+#cfgArea .btns{
   margin-top:6px !important;
   gap:6px !important;
 }
-#p1 .btn{
+#cfgArea .btn{
   padding:8px 12px !important;
   font-size:11.5px !important;
   border-radius:12px !important;
@@ -1608,7 +1608,6 @@ header .hright{
 <nav id="nav">
   <div class="ind" id="ind"></div>
   <button class="on" data-p="0">概览</button>
-  <button data-p="1">计划</button>
   <button data-p="2">黑名单</button>
   <button data-p="3">白名单</button>
   <button data-p="6">规则集</button>
@@ -1646,8 +1645,52 @@ header .hright{
       </div>
     </div>
 
+    <!-- 原「计划」页内容迁入概览：APP 监测 + 高级选项 + 写入 -->
+    <div id="cfgArea">
     <div class="card">
-      <h3><span class="bar"></span>模块播报</h3>
+      <h3><span class="bar"><\/span>APP 监测清理</h3>
+      <label class="f">
+        <span class="lb"><b>打开 APP 时清理<\/b><i><\/i><\/span>
+        <div class="seg" id="segMod"><button data-v="n">关闭<\/button><button data-v="y">开启<\/button><\/div>
+      </label>
+      <label class="f">
+        <span class="lb"><b>每次只清一次<\/b><i><\/i><\/span>
+        <div class="seg" id="segOnce"><button data-v="n">否<\/button><button data-v="y">是<\/button><\/div>
+      </label>
+      <label class="f" style="margin-bottom:6px">
+        <span class="lb"><b>监测包名<\/b><i>一行一个<\/i><\/span>
+        <textarea id="iClear" rows="4" placeholder="bin.mt.plus"><\/textarea>
+      </label>
+      <div class="btns">
+        <button class="btn" id="btnSaveClear">保存包名<\/button>
+      </div>
+      <p class="hint">保存包名只写 config.ini 的 clear 段，需点下方「保存并应用」后守护进程才重启生效。<\/p>
+    </div>
+
+    <div class="card">
+      <h3><span class="bar"><\/span>高级选项</h3>
+      <label class="f">
+        <span class="lb"><b>跳过大文件<\/b><i>关掉更激进<\/i><\/span>
+        <div class="seg" id="segSkip"><button data-v="n">关闭<\/button><button data-v="y">开启<\/button><\/div>
+      </label>
+      <label class="f">
+        <span class="lb"><b>大文件阈值<\/b><i>MB<\/i><\/span>
+        <input type="number" id="iMb" min="1" max="9999" inputmode="numeric">
+      </label>
+    </div>
+
+    <div class="card" id="writeCard">
+      <h3><span class="bar"><\/span>写入配置</h3>
+      <div class="btns">
+        <button class="btn primary" id="btnApply">保存并应用<\/button>
+        <button class="btn ghost" id="btnReload">重新载入<\/button>
+      </div>
+      <pre class="out" id="applyOut" hidden><\/pre>
+    </div>
+    </div><!-- /cfgArea -->
+
+    <div class="card">
+      <h3><span class="bar"><\/span>模块播报</h3>
       <div class="desc" id="desc">—</div>
       <div class="btns grid2btn">
         <button class="btn primary" id="btnRun">立即清理</button>
@@ -1688,50 +1731,6 @@ header .hright{
         下载包会校验完整性、包内 module.prop 与必需脚本，校验不过自动换下一个源。<br>
         下载目录：<code>/data/media/0/Android/RegularlyClean/download/</code>，
         装好后在管理器里刷入即可。</p>
-    </div>
-  </section>
-
-  <!-- ============ 1 计划 ============ -->
-  <section class="page" id="p1">
-    <div class="card">
-      <h3><span class="bar"></span>APP 监测清理</h3>
-      <label class="f">
-        <span class="lb"><b>打开 APP 时清理</b><i></i></span>
-        <div class="seg" id="segMod"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
-      </label>
-      <label class="f">
-        <span class="lb"><b>每次只清一次</b><i></i></span>
-        <div class="seg" id="segOnce"><button data-v="n">否</button><button data-v="y">是</button></div>
-      </label>
-      <label class="f" style="margin-bottom:6px">
-        <span class="lb"><b>监测包名</b><i>一行一个</i></span>
-        <textarea id="iClear" rows="4" placeholder="bin.mt.plus"></textarea>
-      </label>
-      <div class="btns">
-        <button class="btn" id="btnSaveClear">保存包名</button>
-      </div>
-      <p class="hint">保存包名只写 config.ini 的 clear 段，需点下方「保存并应用」后守护进程才重启生效。</p>
-    </div>
-
-    <div class="card">
-      <h3><span class="bar"></span>高级选项</h3>
-      <label class="f">
-        <span class="lb"><b>跳过大文件</b><i>关掉更激进</i></span>
-        <div class="seg" id="segSkip"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
-      </label>
-      <label class="f">
-        <span class="lb"><b>大文件阈值</b><i>MB</i></span>
-        <input type="number" id="iMb" min="1" max="9999" inputmode="numeric">
-      </label>
-    </div>
-
-    <div class="card">
-      <h3><span class="bar"></span>写入</h3>
-      <div class="btns">
-        <button class="btn primary" id="btnApply">保存并应用</button>
-        <button class="btn ghost" id="btnReload">重新载入</button>
-      </div>
-      <pre class="out" id="applyOut" hidden></pre>
     </div>
   </section>
 
@@ -1909,7 +1908,7 @@ header .hright{
 
 </div>
 
-<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
 <div id="toast"></div>
 <div id="errBox" hidden></div>
 
@@ -1973,7 +1972,7 @@ header .hright{
   });
   var MOD = "/data/adb/modules/RegularlyClean";
   var W   = MOD + "/webroot/webui.sh";
-  var page = 0, PAGES = 7;
+  var page = 0, PAGES = 6;
   var deck = document.getElementById("deck");
   var pages = [].slice.call(document.querySelectorAll(".page"));
   var navBtns = [].slice.call(document.querySelectorAll("#nav button"));
