@@ -1648,49 +1648,49 @@ header .hright{
     <!-- 原「计划」页内容迁入概览：APP 监测 + 高级选项 + 写入 -->
     <div id="cfgArea">
     <div class="card">
-      <h3><span class="bar"><\/span>APP 监测清理</h3>
+      <h3><span class="bar"></span>APP 监测清理</h3>
       <label class="f">
-        <span class="lb"><b>打开 APP 时清理<\/b><i><\/i><\/span>
-        <div class="seg" id="segMod"><button data-v="n">关闭<\/button><button data-v="y">开启<\/button><\/div>
+        <span class="lb"><b>打开 APP 时清理</b><i></i></span>
+        <div class="seg" id="segMod"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
       </label>
       <label class="f">
-        <span class="lb"><b>每次只清一次<\/b><i><\/i><\/span>
-        <div class="seg" id="segOnce"><button data-v="n">否<\/button><button data-v="y">是<\/button><\/div>
+        <span class="lb"><b>每次只清一次</b><i></i></span>
+        <div class="seg" id="segOnce"><button data-v="n">否</button><button data-v="y">是</button></div>
       </label>
       <label class="f" style="margin-bottom:6px">
-        <span class="lb"><b>监测包名<\/b><i>一行一个<\/i><\/span>
-        <textarea id="iClear" rows="4" placeholder="bin.mt.plus"><\/textarea>
+        <span class="lb"><b>监测包名</b><i>一行一个</i></span>
+        <textarea id="iClear" rows="4" placeholder="bin.mt.plus"></textarea>
       </label>
       <div class="btns">
-        <button class="btn" id="btnSaveClear">保存包名<\/button>
+        <button class="btn" id="btnSaveClear">保存包名</button>
       </div>
-      <p class="hint">保存包名只写 config.ini 的 clear 段，需点下方「保存并应用」后守护进程才重启生效。<\/p>
+      <p class="hint">保存包名只写 config.ini 的 clear 段，需点下方「保存并应用」后守护进程才重启生效。</p>
     </div>
 
     <div class="card">
-      <h3><span class="bar"><\/span>高级选项</h3>
+      <h3><span class="bar"></span>高级选项</h3>
       <label class="f">
-        <span class="lb"><b>跳过大文件<\/b><i>关掉更激进<\/i><\/span>
-        <div class="seg" id="segSkip"><button data-v="n">关闭<\/button><button data-v="y">开启<\/button><\/div>
+        <span class="lb"><b>跳过大文件</b><i>关掉更激进</i></span>
+        <div class="seg" id="segSkip"><button data-v="n">关闭</button><button data-v="y">开启</button></div>
       </label>
       <label class="f">
-        <span class="lb"><b>大文件阈值<\/b><i>MB<\/i><\/span>
+        <span class="lb"><b>大文件阈值</b><i>MB</i></span>
         <input type="number" id="iMb" min="1" max="9999" inputmode="numeric">
       </label>
     </div>
 
     <div class="card" id="writeCard">
-      <h3><span class="bar"><\/span>写入配置</h3>
+      <h3><span class="bar"></span>写入配置</h3>
       <div class="btns">
-        <button class="btn primary" id="btnApply">保存并应用<\/button>
-        <button class="btn ghost" id="btnReload">重新载入<\/button>
+        <button class="btn primary" id="btnApply">保存并应用</button>
+        <button class="btn ghost" id="btnReload">重新载入</button>
       </div>
-      <pre class="out" id="applyOut" hidden><\/pre>
+      <pre class="out" id="applyOut" hidden></pre>
     </div>
     </div><!-- /cfgArea -->
 
     <div class="card">
-      <h3><span class="bar"><\/span>模块播报</h3>
+      <h3><span class="bar"></span>模块播报</h3>
       <div class="desc" id="desc">—</div>
       <div class="btns grid2btn">
         <button class="btn primary" id="btnRun">立即清理</button>
