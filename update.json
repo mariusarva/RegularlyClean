@@ -1,6 +1,6 @@
 {
   "version": "1.5.4",
   "versionCode": 1504,
-  "zipUrl": "https://cnb.cool/fta-fork/RegularlyClean/-/releases/download/v1.5.4/RegularlyClean-1.5.4.zip",
-  "changelog": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/CHANGELOG.md"
+  "zipUrl": "https://github.com/mariusarva/RegularlyClean/releases/download/v1.5.4/RegularlyClean-1.5.4.zip",
+  "changelog": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/CHANGELOG.md"
 }
