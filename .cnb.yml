@@ -1,0 +1,34 @@
+# 碎屏清理（BrokenClear）CNB 云原生构建流水线
+# 触发：OpenAPI api_trigger（POST /fta-fork/RegularlyClean/-/build/start, event=api_trigger）
+# 打包清单与 .github/workflows/release.yml 保持一致（含 rc-core）。
+main:
+  api_trigger:
+    - name: regularlyclean-release
+      docker:
+        image: debian:bookworm-slim
+      stages:
+        - name: 构建模块 zip 并发布 Release
+          timeout: 30m
+          script: |
+            set -e
+            apt-get update -qq
+            apt-get install -y -qq zip python3 ca-certificates unzip >/dev/null
+            if [ -z "${CNB_TOKEN:-}" ]; then
+              echo "缺少 CNB_TOKEN：流水线未注入发布令牌" >&2
+              exit 1
+            fi
+            VER=$(grep -E '^version=' module.prop | cut -d= -f2)
+            echo "version=$VER commit=${CNB_COMMIT_SHORT:-?} repo=${CNB_REPO_SLUG:-?}"
+            ZIP="RegularlyClean-${VER}.zip"
+            rm -f "$ZIP"
+            zip -q -r "$ZIP" \
+              module.prop clear.sh autogen.sh preview.sh init.sh service.sh \
+              state.sh action.sh logrotate.sh utils.sh uninstall.sh customize.sh \
+              rules_fetch.sh rules_upload.sh RegularlyClean rc-core daemon.sh update.sh webroot scheduled_tasks \
+              -x '.*' -x '.github/*'
+            ls -l "$ZIP"
+            unzip -l "$ZIP" | grep -E ' rc-core$| module.prop$'
+            for f in module.prop clear.sh rules_fetch.sh rules_upload.sh utils.sh customize.sh RegularlyClean rc-core daemon.sh update.sh preview.sh webroot/index.html webroot/webui.sh; do
+              unzip -l "$ZIP" "$f" >/dev/null 2>&1 || { echo "::error::包内缺少 $f"; exit 1; }
+            done
+            python3 tools/cnb-publish-release.py "$VER" "$ZIP"
