@@ -5,6 +5,8 @@ KernelSU / APatch / Magisk 通用的 Android 缓存清理模块（模块 id 仍�
 **v1.5.0 起移除定时清理（crond），只保留 APP 触发**：打开下方名单内的 APP（默认 MT 管理器）时清一次缓存目录。
 同时根治了 WebUI 在 HyperOS 冻结机制下的卡死，并把守护进程改为不空转的 shell 实现。
 更新通道首选 [CNB](https://cnb.cool/fta-fork/RegularlyClean)，GitHub 镜像同步发布作兜底。
+**v1.6.0 起判定 + 删除引擎内置 Rust 二进制 `rc-core`**（aarch64 musl 静态 ELF，约 445KB）：
+`clear.sh` 优先调它做黑名单展开与白名单/保护/危险路径判定并删除，缺文件或不可执行时自动回退 shell `main_for`。
 
 - 原版作者：[焕晨HChen](https://github.com/HChenX/RegularlyClean)
 - 本仓库：修掉原版若干失效逻辑 + 补全运行时保护 + 支持在线更新

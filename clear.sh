@@ -636,9 +636,32 @@ if is_screen_on; then Screen_status="true"; else Screen_status="false"; fi
     # 清理前剩余空间，用于统计本次释放量
     free_before=$(df /data 2>/dev/null | awk 'NR==2{print $4}')
     case "$free_before" in ''|*[!0-9]*) free_before=0 ;; esac
-    White_List_Expand="$(whitelist_wildcard_list)"
-    Black_List_Expand="$(blacklist_wildcard_list)"
-    main_for
+    if [ -x "$MODDIR/rc-core" ]; then
+      # 2026-12-21：判定+删除层切换 Rust 引擎 rc-core（语义已与 shell 版逐条比对）
+      _rcout="$MODDIR/data/.rc_clean_out"
+      "$MODDIR/rc-core" clean --data "$path" >"$_rcout" 2>>"$logFile"
+      while IFS= read -r _line; do
+        case "$_line" in
+        "[删除] DIR "*)
+          _p="${_line#"[删除] DIR "}"
+          let DIR++
+          echo "$DIR" >"$tmp_date"/dir
+          logd "[rm] --黑名单DIR: $_p"
+          ;;
+        "[删除] FILE "*)
+          _p="${_line#"[删除] FILE "}"
+          let FILE++
+          echo "$FILE" >"$tmp_date"/file
+          logd "[rm] --黑名单FILE: $_p"
+          ;;
+        esac
+      done <"$_rcout"
+      rm -f "$_rcout" 2>/dev/null
+    else
+      White_List_Expand="$(whitelist_wildcard_list)"
+      Black_List_Expand="$(blacklist_wildcard_list)"
+      main_for
+    fi
 
     FILE="$(cat "$tmp_date"/file)"
     DIR="$(cat "$tmp_date"/dir)"

@@ -1,3 +1,21 @@
+## v1.6.0
+
+判定 + 删除引擎切换为 Rust 二进制 `rc-core`（内置于模块，缺失时自动回退 shell `main_for`）。
+
+### 变更
+
+- 新增 `rc-core`（aarch64 musl 静态 ELF，约 445KB）随包发布，`clear.sh` 优先调用
+  `rc-core clean --data <数据区>` 完成黑名单展开、白名单/保护/危险路径判定与删除，
+  stdout 逐行返回 `[删除] DIR|FILE <path>`，`clear.sh` 据此计数与写日志。
+- 模块目录缺少 `rc-core` 或不可执行时，自动回退原 shell `main_for`，行为不变。
+- 语义与 shell 版逐条比对一致：真机 preview 0 差异、沙箱 clear 0 差异、
+  apply/clean 沙箱删除集合与 dry-run `[将删]` 集合一致（删后目录快照 diff 0）。
+- 性能约 17×（单次判定 7 ms vs 117 ms，省掉逐候选 fork busybox 与重复读白名单）。
+- `customize.sh` 给 `rc-core` 设 0755；发布工作流打包清单与校验循环加入 `rc-core`。
+- 其余行为不变（暂停/锁/日志轮转/亮屏检查/统计/描述/在线更新通道均保持原样）。
+
+---
+
 ## v1.5.4
 
 修复底部导航图标与文字错位。

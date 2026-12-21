@@ -260,6 +260,7 @@ fi
 # 权限
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/RegularlyClean" 0 0 0755
+[ -f "$MODPATH/rc-core" ] && set_perm "$MODPATH/rc-core" 0 0 0755
 for f in clear.sh autogen.sh preview.sh init.sh service.sh state.sh action.sh logrotate.sh utils.sh uninstall.sh daemon.sh update.sh; do
   [ -f "$MODPATH/$f" ] && set_perm "$MODPATH/$f" 0 0 0755
 done
