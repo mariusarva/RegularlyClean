@@ -128,8 +128,8 @@ sh /data/adb/modules/RegularlyClean/rules_fetch.sh pull author:mariusarva --mode
 
 ```ini
 rules_online=y
-rules_url_black=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt
-rules_url_white=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-whitelist.txt
+rules_url_black=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/mariusarva-blacklist.txt
+rules_url_white=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/mariusarva-whitelist.txt
 rules_mode=replace
 rules_min_lines=5
 ```
@@ -199,14 +199,14 @@ python3 tools/check-update.py /tmp/old.prop
 ### 手动核对端点
 
 ```sh
-curl -s https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/update.json
+curl -s https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/update.json
 curl -sI https://github.com/mariusarva/RegularlyClean/releases/download/v1.0/RegularlyClean-1.0.zip | head -3
 ```
 
 第一条应返回 `version` / `versionCode` / `zipUrl` / `changelog` 四个字段；
 第二条应返回 `302` 跳转后 `200` 且 `Content-Length` 与实际包大小一致。
 
-> `raw.githubusercontent.com` 有 CDN 缓存，刚发布的 `update.json` 可能延迟几十秒才刷新。
+> `cnb.cool` raw 有 CDN 缓存，刚发布的 `update.json` 可能延迟几十秒才刷新。
 > 排查时优先用 `gh api repos/mariusarva/RegularlyClean/contents/update.json` 直读，绕过缓存。
 
 ## 已知环境适配

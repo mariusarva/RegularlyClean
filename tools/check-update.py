@@ -19,7 +19,7 @@ import urllib.request
 import zipfile
 
 DEFAULT_PROP = "/data/adb/modules/RegularlyClean/module.prop"
-UPDATE_URL = "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/update.json"
+UPDATE_URL = "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/update.json"
 REQUIRED = ["module.prop", "clear.sh", "utils.sh", "customize.sh", "RegularlyClean",
             "webroot/index.html", "scheduled_tasks/create_crond.sh", "remote_rules.sh"]
 

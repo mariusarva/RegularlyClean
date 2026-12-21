@@ -121,10 +121,10 @@ auto_keep_lock=y
 rules_online=y
 
 # 黑名单远程地址，留空则不启用
-rules_url_black=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-blacklist.txt
+rules_url_black=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/mariusarva-blacklist.txt
 
 # 白名单远程地址，留空则不启用
-rules_url_white=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/mariusarva-whitelist.txt
+rules_url_white=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/mariusarva-whitelist.txt
 
 # 拉取模式
 #   replace = 整份替换（白名单会强制补模块自保条目）
@@ -137,7 +137,7 @@ rules_min_lines=5
 # 规则集聚合索引地址（rules/registry.json，上传人 × APP 双维度）
 # 注意：不是 rules/index.json。旧清单只有 1KB 规则集列表，
 # 本版脚本需要 registry.json，指错会导致 APP 列表为空。
-rules_registry=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/registry.json
+rules_registry=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/registry.json
 
 # 上传入口开关（y = WebUI 显示上传按钮；n = 只保留在线拉取）
 upload_enabled=n

@@ -28,9 +28,9 @@ White_List="$path/whitelist.txt"
 eval "$($BB sed -n '/^is_dangerous_path() {/,/^}/p' "$MODDIR/clear.sh")"
 
 apps_index=$(sed -n 's/^apps_index=//p' "$config" 2>/dev/null | head -1)
-[ -z "$apps_index" ] && apps_index=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/apps/index.json
+[ -z "$apps_index" ] && apps_index=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/apps/index.json
 apps_base=$(sed -n 's/^apps_base=//p' "$config" 2>/dev/null | head -1)
-[ -z "$apps_base" ] && apps_base=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/apps/
+[ -z "$apps_base" ] && apps_base=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/apps/
 rules_min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
 case "$rules_min_lines" in ''|*[!0-9]*) rules_min_lines=1 ;; esac
 

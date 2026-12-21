@@ -144,7 +144,7 @@ def main():
     idx = {
         "updated": __import__("datetime").date.today().isoformat(),
         "source": "mariusarva",
-        "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/apps/",
+        "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/apps/",
         "common": {
             "name": "通用（不限 APP）",
             "black": nb.get(COMMON, 0),

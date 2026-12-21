@@ -20,7 +20,7 @@ import os
 import sys
 import datetime
 
-RAW = "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/"
+RAW = "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/"
 
 
 def read_json(p):

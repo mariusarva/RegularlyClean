@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-21",
   "schema": 1,
   "authors": [
     {
@@ -7,7 +7,7 @@
       "name": "Mari0us",
       "device": "pudding",
       "desc": "小米 25113PN0EC / HyperOS 实机配置，规则按 APP 拆分",
-      "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+      "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
       "apps": [
         {
           "pkg": ".um",
@@ -363,7 +363,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -375,7 +375,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -387,7 +387,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 2,
           "white": 0
         }
@@ -399,7 +399,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 1
         }
@@ -411,7 +411,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -423,7 +423,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -435,7 +435,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -447,7 +447,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -459,7 +459,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -471,7 +471,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -483,7 +483,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -495,7 +495,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -507,7 +507,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 1
         }
@@ -519,7 +519,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 0,
           "white": 1
         }
@@ -531,7 +531,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -543,7 +543,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -555,7 +555,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 4,
           "white": 0
         }
@@ -567,7 +567,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -579,7 +579,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 3,
           "white": 0
         }
@@ -591,7 +591,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -603,7 +603,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -615,7 +615,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -627,7 +627,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 0,
           "white": 1
         }
@@ -639,7 +639,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -651,7 +651,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 0,
           "white": 1
         }
@@ -663,7 +663,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -675,7 +675,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -687,7 +687,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -699,7 +699,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -711,7 +711,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -723,7 +723,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 10,
           "white": 0
         }
@@ -735,7 +735,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -747,7 +747,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -759,7 +759,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 7,
           "white": 1
         }
@@ -771,7 +771,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 3,
           "white": 4
         }
@@ -783,7 +783,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 1
         }
@@ -795,7 +795,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -807,7 +807,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -819,7 +819,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -831,7 +831,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -843,7 +843,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }
@@ -855,7 +855,7 @@
       "sources": [
         {
           "author": "mariusarva",
-          "base": "https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/authors/mariusarva/",
+          "base": "https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/authors/mariusarva/",
           "black": 1,
           "white": 0
         }

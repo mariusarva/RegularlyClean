@@ -12,6 +12,16 @@
   `/data/data/io.github.spfn.eta/cache/agent-runtime-transfer`、`WebView`、
   `Crash Reports`、`oat_primary` 及 `/data/user_de/0/io.github.spfn.eta/cache/*`，
   导致 Fta 运行时缓存每轮被清。修复后这些路径全部判定 `[拦截]`。
+### 变更
+
+- 在线黑/白名单与规则索引全部从 GitHub raw 迁到 CNB raw
+  （`https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/`）：
+  `customize.sh` 默认 `rules_url_black` / `rules_url_white` / `rules_registry`、
+  `rules_fetch.sh` 的 `registry_url` 兜底、`remote_rules.sh` 的 `rules_index` 默认、
+  `app_rules.sh` 的 `apps_index` / `apps_base`、`rules/index.json`、
+  `rules/apps/index.json` 与 `tools/build-registry.py` 的 `RAW` 常量；
+  重新生成 `rules/registry.json`，`authors[].base` 与 `apps[].sources[].base`
+  全部指向 CNB raw。国内直连更快，GitHub 仓库仍作镜像保留。
 - 其余行为不变（版本 1.6.1 / 1601，更新通道仍为 CNB）。
 
 ---

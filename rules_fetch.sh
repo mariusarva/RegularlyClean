@@ -65,7 +65,7 @@ if [ -z "$registry_url" ]; then
   esac
   unset _legacy
 fi
-[ -z "$registry_url" ] && registry_url=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/registry.json
+[ -z "$registry_url" ] && registry_url=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/registry.json
 min_lines=$(sed -n 's/^rules_min_lines=//p' "$config" 2>/dev/null | head -1)
 case "$min_lines" in ''|*[!0-9]*) min_lines=1 ;; esac
 

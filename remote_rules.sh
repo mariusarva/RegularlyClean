@@ -69,7 +69,7 @@ if [ "$rules_online" != "y" ]; then
 fi
 
 rules_index=$(sed -n 's/^rules_index=//p' "$config" 2>/dev/null | head -1)
-[ -z "$rules_index" ] && rules_index=https://raw.githubusercontent.com/mariusarva/RegularlyClean/main/rules/index.json
+[ -z "$rules_index" ] && rules_index=https://cnb.cool/fta-fork/RegularlyClean/-/git/raw/main/rules/index.json
 
 # ---------- 下载 ----------
 fetch() {
