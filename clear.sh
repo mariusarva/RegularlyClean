@@ -435,9 +435,11 @@ main_for() {
   for i in $(echo "$Black_List_Expand" | grep -v -F '*'); do
     # Eta 运行时保护：其 cache 内有数据库锁、运行时传输目录、
     # 终端 owner 标记，被清会导致数据库连接中断、会话数据损坏，禁止清理
+    # 含 Fta fork 包名 io.github.spfn.eta
     case $i in
       */io.github.mangi.eta/*|\
-      */io.github.mangi.eta.beta/*)
+      */io.github.mangi.eta.beta/*|\
+      */io.github.spfn.eta/*)
         print_pd_white_list "$i" "Eta运行时保护: $i"
         continue ;;
       # QQ 表情缓存保护

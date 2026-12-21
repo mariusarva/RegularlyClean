@@ -1,3 +1,21 @@
+## v1.6.1
+
+修复 Eta/Fta 运行时保护漏配包名 `io.github.spfn.eta`。
+
+### 修复
+
+- `clear.sh` 硬保护 `main_for()` 白名单分支新增 `*/io.github.spfn.eta/*`（与
+  `io.github.mangi.eta` 同分支，走 `Eta运行时保护` 拦截并跳过清理）；
+  `rc-core` 的 `hard_protect()` 同步补 `/io.github.spfn.eta/`，重新构建
+  aarch64-musl 二进制覆盖内置 `rc-core`。
+- 此前每轮清理的黑名单展开会删掉
+  `/data/data/io.github.spfn.eta/cache/agent-runtime-transfer`、`WebView`、
+  `Crash Reports`、`oat_primary` 及 `/data/user_de/0/io.github.spfn.eta/cache/*`，
+  导致 Fta 运行时缓存每轮被清。修复后这些路径全部判定 `[拦截]`。
+- 其余行为不变（版本 1.6.1 / 1601，更新通道仍为 CNB）。
+
+---
+
 ## v1.6.0
 
 判定 + 删除引擎切换为 Rust 二进制 `rc-core`（内置于模块，缺失时自动回退 shell `main_for`）。
