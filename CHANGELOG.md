@@ -1,3 +1,21 @@
+## v1.6.2
+
+修复 `utils.sh` 在 `/proc` 遍历里 toybox `tr` 遇已退出进程 EOF 死循环吃满单核。
+
+### 修复
+
+- 根因：遍历 `/proc/<pid>` 时目标进程可能已退出（TOCTOU），toybox `tr` 在
+  空输入 EOF 上不退出，纯用户态死循环占满约 98% 单核，`clear.sh` 整条链挂死。
+- `utils.sh` 三处 `tr` 前加 `[ -r ]` 预判并套 `timeout 1`：
+  `list_crond_pids`、`list_daemon_pids` 读 `$d/cmdline`，`unfreeze_pid` 读
+  `/proc/$p/cgroup`。
+- `daemon.sh` 新增 `CLEAR_TIMEOUT`（有 `timeout` 时取 `timeout 120`），调用
+  `clear.sh` 时套上外层兜底。
+- `clear.sh` / `webui.sh` 未改动（其中的 `printf | tr`、`dumpsys | ... | tr -d ' '`
+  走管道输入，非该 EOF 路径）。
+
+---
+
 ## v1.6.1
 
 修复 Eta/Fta 运行时保护漏配包名 `io.github.spfn.eta`。

@@ -41,7 +41,9 @@ list_crond_pids() {
     busybox|sh|ash) ;;
     *) continue ;;
     esac
-    cl=$(tr '\0' ' ' <"$d/cmdline" 2>/dev/null)
+    # 根因：遍历 /proc 时目标进程可能已退出（TOCTOU），toybox tr 在 cmdline 的 EOF 上空转死循环吃满单核
+    [ -r "$d/cmdline" ] || continue
+    cl=$(timeout 1 tr '\0' ' ' <"$d/cmdline" 2>/dev/null)
     case "$cl" in
     *crond*regularly.d*)
       # 排除自身与直接父进程：调用方是 `sh -c '<整段脚本文本>'` 时
@@ -67,7 +69,8 @@ list_daemon_pids() {
       ;;
     *) continue ;;
     esac
-    cl=$(tr '\0' ' ' <"$d/cmdline" 2>/dev/null)
+    [ -r "$d/cmdline" ] || continue
+    cl=$(timeout 1 tr '\0' ' ' <"$d/cmdline" 2>/dev/null)
     case "$cl" in
     *daemon.sh*)
       case "${d#/proc/}" in
@@ -117,7 +120,8 @@ unfreeze_pid() {
   local p="$1" d rel
   [ -d "/proc/$p" ] || return 1
   echo "$p" >/sys/fs/cgroup/system/cgroup.procs 2>/dev/null && return 0
-  rel=$(tr '\0' ' ' <"/proc/$p/cgroup" 2>/dev/null)
+  [ -r "/proc/$p/cgroup" ] || return 1
+  rel=$(timeout 1 tr '\0' ' ' <"/proc/$p/cgroup" 2>/dev/null)
   for d in /sys/fs/cgroup/apps/uid_*; do
     case "$rel" in
     *"${d#/sys/fs/cgroup/}"*)

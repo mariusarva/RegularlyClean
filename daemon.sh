@@ -21,6 +21,10 @@ MODDIR=$(cd "$(dirname "$0")" && pwd)
 DATA="$path"
 CFG="$DATA/config.ini"
 
+# clear.sh 外层兜底：内部 toybox tr 仍可能异常时避免整条清理链挂死
+CLEAR_TIMEOUT=""
+command -v timeout >/dev/null 2>&1 && CLEAR_TIMEOUT="timeout 120"
+
 cfg() { sed -n "s/^$1=//p" "$CFG" 2>/dev/null | head -1 | tr -d '\r'; }
 
 C_WHILE=$(cfg c_while)
@@ -105,7 +109,7 @@ while :; do
         : # 同一前台会话已清理过
       elif [ $((now - last_clear)) -ge "$C_SLEEP" ]; then
         logd "[I] --应用: $fg 进入前台，触发清理"
-        sh "$MODDIR/clear.sh" >/dev/null 2>&1 &
+        $CLEAR_TIMEOUT sh "$MODDIR/clear.sh" >/dev/null 2>&1 &
         last_clear=$now
         last_fg="$fg"
         cleared=1
